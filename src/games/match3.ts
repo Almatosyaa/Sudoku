@@ -7,7 +7,7 @@ const N = 7, KINDS = 5, GOAL = 300, TIME = 45, PTS = 10;
 export const match3: MiniGame = {
   id: 'match3',
   name: 'Три в ряд',
-  rules: `Меняй соседние камни местами и собирай 3 и больше одного цвета. Набери ${GOAL} очков за ${TIME} секунд.`,
+  rules: `Меняй соседние звёздочки местами и собирай 3 и больше одного цвета. Набери ${GOAL} очков за ${TIME} секунд.`,
   start(root, done) {
     let b: number[] = [];
     let score = 0, left = TIME, busy = false, over = false, pick = -1;
@@ -25,7 +25,7 @@ export const match3: MiniGame = {
     root.innerHTML = `<div class="mg-bar"><span>Очки <b id="m3s">0</b> / ${GOAL}</span><span id="m3t">${TIME}</span></div>
       <div class="mg-prog"><i id="m3p"></i></div><div class="m3" id="m3"></div>`;
     const el = root.querySelector('#m3') as HTMLElement;
-    el.innerHTML = b.map((_, i) => `<button class="st" data-i="${i}" aria-label="Камень"></button>`).join('');
+    el.innerHTML = b.map((_, i) => `<button class="st" data-i="${i}" aria-label="Звёздочка"></button>`).join('');
     const cells = [...el.children] as HTMLElement[];
 
     const draw = () => {

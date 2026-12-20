@@ -2,8 +2,8 @@
 import type { MiniGame } from './types';
 
 const TIME = 30, GOAL = 10, FISH = 6;
-const koiSvg = (body: string, spot: string) => `<svg viewBox="0 0 60 30"><path d="M8 15c8-11 30-12 40 0-10 12-32 11-40 0z" fill="${body}" stroke="#15110e" stroke-width="1.4"/>
-<path d="M8 15L0 6l2 9-2 9z" fill="${body}" stroke="#15110e" stroke-width="1.4"/><ellipse cx="30" cy="12" rx="6" ry="3.5" fill="${spot}"/><circle cx="44" cy="13" r="1.6" fill="#15110e"/>
+const koiSvg = (body: string, spot: string) => `<svg viewBox="0 0 60 30"><defs><pattern id="sc" width="5" height="4" patternUnits="userSpaceOnUse"><path d="M0 4a2.5 2.5 0 0 1 5 0" fill="none" stroke="#6b3a00" stroke-width=".6" opacity=".55"/></pattern><radialGradient id="sh" cx="55%" cy="30%"><stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient></defs><ellipse cx="30" cy="20" rx="20" ry="6" fill="#000" opacity=".18"/><path d="M8 15c8-11 30-12 40 0-10 12-32 11-40 0z" fill="${body}" stroke="#15110e" stroke-width=".8"/><path d="M8 15c8-11 30-12 40 0-10 12-32 11-40 0z" fill="url(#sc)"/><path d="M8 15c8-11 30-12 40 0-10 12-32 11-40 0z" fill="url(#sh)"/>
+<path d="M8 15L0 6l2 9-2 9z" fill="${body}" stroke="#15110e" stroke-width=".8" opacity=".9"/><ellipse cx="30" cy="12" rx="6" ry="3.5" fill="${spot}"/><circle cx="44" cy="13" r="1.6" fill="#15110e"/>
 <path d="M26 22l-5 6M32 8l-4-6" stroke="#15110e" stroke-width="1.3"/></svg>`;
 
 export const koi: MiniGame = {
