@@ -1,3 +1,4 @@
+import { haptic } from './haptic';
 import { candidates, hint, ROW, COL, BOX, PEERS, Difficulty, Grid } from './sudoku';
 import { GAMES, openGames } from './games';
 import { currentPack, packStart, packEnd, packPuzzle, PACK_SIZE } from './packs';
@@ -266,6 +267,7 @@ function afterMove() {
 {
   buildBoard();
   $('#pad').innerHTML = [1, 2, 3, 4, 5, 6, 7, 8, 9].map(d => `<button data-n="${d}">${d}<small></small></button>`).join('');
+  document.querySelectorAll<HTMLElement>('#pad button').forEach(haptic);
 
   const on = (s: string, f: (e: Event) => void) => $(s).addEventListener('click', f);
   const near = (e: Event, s: string) => (e.target as HTMLElement).closest(s) as HTMLElement | null;

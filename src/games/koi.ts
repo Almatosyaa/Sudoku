@@ -1,3 +1,4 @@
+import { haptic } from '../haptic';
 // Мини-игра «Поймай карпа»: тапай по золотым карпам, не трогай чёрных.
 import type { MiniGame } from './types';
 import { best } from './best';
@@ -27,7 +28,7 @@ export const koi: MiniGame = {
       const gold = endless ? golds < 2 || Math.random() > Math.min(0.65, 0.3 + lvl() * 0.07) : golds < 3 || Math.random() < 0.6;
       const el = f?.el || document.createElement('button');
       el.className = 'koi ' + (gold ? 'gold' : 'dark');
-      el.innerHTML = '<i class="spr"></i>';
+      el.innerHTML = '<i class="spr"></i>'; haptic(el);
       el.setAttribute('aria-label', gold ? 'Золотой карп' : 'Чёрный карп');
       const a0 = Math.random() * Math.PI * 2;
       const n: F = { el, x: Math.random() * (W() - SZ), y: Math.random() * (H() - SZ), a: a0, to: a0, v: (0.6 + Math.random() * 0.9) * (1 + lvl() * 0.12), gold, turn: 0 };
