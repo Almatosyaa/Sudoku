@@ -10,14 +10,18 @@ export const GAMES: MiniGame[] = [match3, koi, memory];
 const $ = (s: string) => document.querySelector(s) as HTMLElement;
 let stop: (() => void) | null = null;
 
-export function openGames(games: MiniGame[], onResult: (win: boolean) => void) {
+export function openGames(games: MiniGame[], onResult: (win: boolean) => void, sandbox = false) {
   const box = $('#mg'), body = $('#mgbody');
-  const close = () => { stop?.(); stop = null; box.hidden = true; };
+  const close = () => {
+    stop?.(); stop = null;
+    const a = box.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 200, easing: 'ease-in' });
+    a.onfinish = () => (box.hidden = true);
+  };
   $('#mgclose').onclick = () => { close(); onResult(false); };
 
   const list = () => {
-    $('#mgtitle').textContent = 'Подсказка за игру';
-    body.innerHTML = `<p class="mgtext">Выиграй в мини-игру, и подсказка твоя.</p><div class="mglist">${
+    $('#mgtitle').textContent = sandbox ? 'Мини-игры' : 'Подсказка за игру';
+    body.innerHTML = `<p class="mgtext">${sandbox ? 'Играй просто так, без судоку.' : 'Выиграй в мини-игру, и подсказка твоя.'}</p><div class="mglist">${
       games.map((g, k) => `<button data-k="${k}"><b>${g.name}</b><small>${g.rules}</small></button>`).join('')}${
       SOON.slice(0, 3 - games.length).map(g => `<button disabled><b>${g.name}</b><small>${g.rules}</small></button>`).join('')}</div>`;
     body.querySelectorAll<HTMLElement>('[data-k]').forEach(b => (b.onclick = () => play(games[+b.dataset.k!])));
@@ -28,13 +32,35 @@ export function openGames(games: MiniGame[], onResult: (win: boolean) => void) {
     body.innerHTML = '<div id="mgplay"></div>';
     stop = g.start($('#mgplay'), win => {
       stop = null;
-      body.innerHTML = `<div class="mgres"><h4>${win ? 'Победа!' : 'Не вышло'}</h4><p>${win ? 'Подсказка уже на поле.' : 'Попробуй ещё раз или выбери другую игру.'}</p>
-        <div class="row">${win ? '<button class="big" id="mgok">К судоку</button>' : '<button class="big" id="mgagain">Ещё раз</button><button class="ghost" id="mgback">Другая игра</button>'}</div></div>`;
-      if (win) { onResult(true); $('#mgok').onclick = close; }
+      const again = '<button class="big" id="mgagain">Ещё раз</button><button class="ghost" id="mgback">Другая игра</button>';
+      body.innerHTML = `<div class="mgres"><h4>${win ? 'Победа!' : 'Не вышло'}</h4><p>${
+        sandbox ? (win ? 'Отлично сыграно.' : 'Попробуй ещё раз.') : win ? 'Подсказка уже на поле.' : 'Попробуй ещё раз или выбери другую игру.'}</p>
+        <div class="row">${win && !sandbox ? '<button class="big" id="mgok">К судоку</button>' : again}</div></div>`;
+      if (win) confetti(body);
+      if (win && !sandbox) { onResult(true); $('#mgok').onclick = close; }
       else { $('#mgagain').onclick = () => play(g); $('#mgback').onclick = list; }
     });
   };
 
   box.hidden = false;
+  box.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 220, easing: 'ease-out' });
+  box.firstElementChild!.animate([{ transform: 'translateY(30px) scale(.96)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 320, easing: 'cubic-bezier(.2,.9,.3,1.2)' });
   list();
+}
+
+// Дождь из жемчужин за победу
+function confetti(root: HTMLElement) {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const layer = document.createElement('div'); layer.className = 'pearls';
+  root.appendChild(layer);
+  for (let i = 0; i < 26; i++) {
+    const p = document.createElement('i');
+    const size = 8 + Math.random() * 12;
+    p.style.cssText = `left:${Math.random() * 100}%;width:${size}px;height:${size}px`;
+    layer.appendChild(p);
+    p.animate([{ transform: `translateY(-30px) scale(.4)`, opacity: 0 }, { opacity: 1, offset: .15 },
+      { transform: `translate(${(Math.random() - .5) * 80}px, ${260 + Math.random() * 120}px) scale(1)`, opacity: 0 }],
+      { duration: 1400 + Math.random() * 900, delay: Math.random() * 400, easing: 'cubic-bezier(.2,.6,.4,1)', fill: 'forwards' });
+  }
+  setTimeout(() => layer.remove(), 2800);
 }

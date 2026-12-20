@@ -28,11 +28,10 @@ export const match3: MiniGame = {
     el.innerHTML = b.map((_, i) => `<button class="st" data-i="${i}" aria-label="Камень"></button>`).join('');
     const cells = [...el.children] as HTMLElement[];
 
-    const draw = (gone: Set<number> = new Set()) => {
+    const draw = () => {
       cells.forEach((c, i) => {
         c.dataset.k = b[i] < 0 ? '' : String(b[i]);
         c.classList.toggle('pick', i === pick);
-        c.classList.toggle('gone', gone.has(i));
       });
       (root.querySelector('#m3s') as HTMLElement).textContent = String(score);
       (root.querySelector('#m3p') as HTMLElement).style.width = Math.min(100, score / GOAL * 100) + '%';
@@ -60,30 +59,69 @@ export const match3: MiniGame = {
       return false;
     };
 
-    const wait = (ms: number) => new Promise(r => setTimeout(r, ms));
+    
+    const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const step = () => cells[1].offsetLeft - cells[0].offsetLeft; // размер клетки с зазором
+    const anim = (e: HTMLElement, k: Keyframe[], o: KeyframeAnimationOptions) =>
+      reduce ? Promise.resolve() : e.animate(k, o).finished.catch(() => {});
+
+    // Всплывающие очки
+    const pop = (i: number, txt: string) => {
+      const p = document.createElement('b'); p.className = 'm3pop'; p.textContent = txt;
+      p.style.left = cells[i].offsetLeft + cells[i].offsetWidth / 2 + 'px';
+      p.style.top = cells[i].offsetTop + 'px';
+      el.appendChild(p); setTimeout(() => p.remove(), 800);
+    };
 
     async function resolve() {
-      for (let m = matches(); m.size; m = matches()) {
-        score += m.size * PTS;
-        draw(m); await wait(220);
+      for (let m = matches(), combo = 1; m.size; m = matches(), combo++) {
+        const gain = m.size * PTS * combo;
+        score += gain;
+        // Исчезновение: вспышка и сжатие
+        await Promise.all([...m].map(i => anim(cells[i], [
+          { transform: 'scale(1)', filter: 'brightness(1)' },
+          { transform: 'scale(1.25)', filter: 'brightness(1.8)', offset: 0.4 },
+          { transform: 'scale(0)', filter: 'brightness(2)', opacity: 0 }], { duration: 280, easing: 'ease-in', fill: 'forwards' })));
+        pop([...m][Math.floor(m.size / 2)], combo > 1 ? `+${gain} ×${combo}` : `+${gain}`);
         m.forEach(i => (b[i] = -1));
-        // Падение и досыпка сверху
+        // Падение: для каждой клетки запоминаем, с какой высоты она прилетела
+        const drop: number[] = Array(N * N).fill(0);
         for (let c = 0; c < N; c++) {
-          const col = [];
-          for (let r = N - 1; r >= 0; r--) if (b[r * N + c] >= 0) col.push(b[r * N + c]);
-          for (let r = N - 1, k = 0; r >= 0; r--, k++) b[r * N + c] = k < col.length ? col[k] : rnd();
+          const col: { k: number; r: number }[] = [];
+          for (let r = N - 1; r >= 0; r--) if (b[r * N + c] >= 0) col.push({ k: b[r * N + c], r });
+          let fresh = 0;
+          for (let r = N - 1, k = 0; r >= 0; r--, k++) {
+            if (k < col.length) { b[r * N + c] = col[k].k; drop[r * N + c] = r - col[k].r; }
+            else { b[r * N + c] = rnd(); fresh++; drop[r * N + c] = r + fresh; }
+          }
         }
-        draw(); await wait(160);
+        cells.forEach(c => c.getAnimations().forEach(a => a.cancel()));
+        draw();
+        const s = step();
+        await Promise.all(cells.map((c, i) => drop[i] ? anim(c, [
+          { transform: `translateY(${-drop[i] * s}px)` },
+          { transform: 'translateY(0)', offset: 0.75 },
+          { transform: 'translateY(-4px)', offset: 0.88 },
+          { transform: 'translateY(0)' }], { duration: 260 + drop[i] * 45, easing: 'cubic-bezier(.45,0,.75,1)' }) : null));
+        draw();
         if (score >= GOAL) return finish(true);
       }
-      if (!hasMove()) { b = b.map(rnd); draw(); await resolve(); }
+      if (!hasMove()) {
+        b = b.map(rnd); draw();
+        await Promise.all(cells.map(c => anim(c, [{ transform: 'scale(0) rotate(-90deg)' }, { transform: 'scale(1)' }], { duration: 350, easing: 'ease-out' })));
+        await resolve();
+      }
     }
 
     async function trySwap(i: number, j: number) {
-      busy = true; pick = -1;
-      [b[i], b[j]] = [b[j], b[i]]; draw(); await wait(150);
-      if (!matches().size) { [b[i], b[j]] = [b[j], b[i]]; cells[i].classList.add('no'); draw(); await wait(200); cells[i].classList.remove('no'); }
-      else await resolve();
+      busy = true; pick = -1; draw();
+      const dx = cells[j].offsetLeft - cells[i].offsetLeft, dy = cells[j].offsetTop - cells[i].offsetTop;
+      const go = (back = false) => Promise.all([
+        anim(cells[i], back ? [{ transform: 'none' }, { transform: `translate(${dx}px,${dy}px)` }, { transform: 'none' }] : [{ transform: 'none' }, { transform: `translate(${dx}px,${dy}px)` }], { duration: back ? 320 : 180, easing: 'ease-in-out' }),
+        anim(cells[j], back ? [{ transform: 'none' }, { transform: `translate(${-dx}px,${-dy}px)` }, { transform: 'none' }] : [{ transform: 'none' }, { transform: `translate(${-dx}px,${-dy}px)` }], { duration: back ? 320 : 180, easing: 'ease-in-out' })]);
+      [b[i], b[j]] = [b[j], b[i]];
+      if (!matches().size) { [b[i], b[j]] = [b[j], b[i]]; await go(true); }
+      else { await go(); draw(); await resolve(); }
       busy = false;
     }
 

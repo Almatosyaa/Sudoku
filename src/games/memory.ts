@@ -38,12 +38,14 @@ export const memory: MiniGame = {
       const [a, b] = open; open = [];
       if (deck[a] === deck[b]) {
         cards[a].classList.add('ok'); cards[b].classList.add('ok'); found++;
+        for (const k of [a, b]) cards[k].animate([{ transform: 'scale(1)' }, { transform: 'scale(1.12)' }, { transform: 'scale(1)' }], { duration: 420, delay: 300, easing: 'ease-out' });
         (root.querySelector('#mms') as HTMLElement).textContent = String(found);
         (root.querySelector('#mmp') as HTMLElement).style.width = found / 8 * 100 + '%';
         if (found === 8) finish(true);
       } else {
         lock = true;
-        setTimeout(() => { cards[a].classList.remove('up'); cards[b].classList.remove('up'); lock = false; }, 750);
+        setTimeout(() => { for (const k of [a, b]) cards[k].animate([{ transform: 'translateX(0)' }, { transform: 'translateX(-5px)' }, { transform: 'translateX(5px)' }, { transform: 'translateX(0)' }], { duration: 260 }); }, 380);
+        setTimeout(() => { cards[a].classList.remove('up'); cards[b].classList.remove('up'); lock = false; }, 950);
       }
     });
 

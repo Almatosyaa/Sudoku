@@ -280,6 +280,7 @@ function afterMove() {
   on('#mcont', () => $('#continue').click());
   on('#march', () => { archFrom = 'menu'; show('archive'); });
   on('#tomenu', () => show('menu'));
+  on('#mgames', () => openGames(GAMES, () => {}, true));
   on('#tocurrent', () => { viewPack = currentPack(); show('home'); });
   on('#archback', () => show(archFrom));
   on('#continue', () => { if (game) { viewPack = game.pack; level = game.difficulty; show('play'); render(); } });

@@ -15,17 +15,22 @@ export const koi: MiniGame = {
       <div class="mg-prog"><i id="kkp"></i></div><div class="pond" id="pond"></div>`;
     const pond = root.querySelector('#pond') as HTMLElement;
     let score = 0, left = TIME, over = false, raf = 0;
-    type F = { el: HTMLElement; x: number; y: number; a: number; v: number; gold: boolean; turn: number };
+    type F = { el: HTMLElement; x: number; y: number; a: number; to: number; v: number; gold: boolean; turn: number };
     const fish: F[] = [];
     const W = () => pond.clientWidth, H = () => pond.clientHeight;
 
     const spawn = (f?: F) => {
-      const gold = Math.random() < 0.65;
+      // Золотых всегда не меньше трёх, чтобы было кого ловить
+      const golds = fish.filter(q => q.gold && q !== f).length;
+      const gold = golds < 3 || Math.random() < 0.6;
       const el = f?.el || document.createElement('button');
       el.className = 'koi ' + (gold ? 'gold' : 'dark');
       el.innerHTML = gold ? koiSvg('#e9b23a', '#fff4d6') : koiSvg('#231d19', '#5a5048');
       el.setAttribute('aria-label', gold ? 'Золотой карп' : 'Чёрный карп');
-      const n: F = { el, x: Math.random() * (W() - 70), y: Math.random() * (H() - 35), a: Math.random() * Math.PI * 2, v: 0.6 + Math.random() * 0.9, gold, turn: 0 };
+      const a0 = Math.random() * Math.PI * 2;
+      const n: F = { el, x: Math.random() * (W() - 70), y: Math.random() * (H() - 35), a: a0, to: a0, v: 0.6 + Math.random() * 0.9, gold, turn: 0 };
+      el.style.setProperty('--d', (0.5 + Math.random() * 0.4).toFixed(2) + 's');
+      el.animate([{ opacity: 0, filter: 'blur(3px)' }, { opacity: 1, filter: 'blur(0)' }], { duration: 600, easing: 'ease-out' });
       if (!f) { pond.appendChild(el); fish.push(n); } else Object.assign(f, n);
     };
     for (let i = 0; i < FISH; i++) spawn();
@@ -36,18 +41,24 @@ export const koi: MiniGame = {
       const f = fish.find(q => q.el === el)!;
       score = Math.max(0, score + (f.gold ? 1 : -1));
       el.classList.add(f.gold ? 'caught' : 'bad');
+      // Круги на воде в месте касания
+      const rect = pond.getBoundingClientRect();
+      const rp = document.createElement('i'); rp.className = 'ripple' + (f.gold ? '' : ' dark');
+      rp.style.left = e.clientX - rect.left + 'px'; rp.style.top = e.clientY - rect.top + 'px';
+      pond.appendChild(rp); setTimeout(() => rp.remove(), 900);
       (root.querySelector('#kks') as HTMLElement).textContent = String(score);
       (root.querySelector('#kkp') as HTMLElement).style.width = Math.min(100, score / GOAL * 100) + '%';
-      setTimeout(() => { el.classList.remove('caught', 'bad'); spawn(f); }, 250);
+      setTimeout(() => { el.classList.remove('caught', 'bad'); spawn(f); }, f.gold ? 450 : 300);
       if (score >= GOAL) finish(true);
     });
 
     const step = () => {
       for (const f of fish) {
-        if (--f.turn <= 0) { f.a += (Math.random() - 0.5) * 1.2; f.turn = 40 + Math.random() * 60; }
+        if (--f.turn <= 0) { f.to = f.a + (Math.random() - 0.5) * 1.6; f.turn = 50 + Math.random() * 80; }
+        f.a += (f.to - f.a) * 0.03; // плавный поворот
         f.x += Math.cos(f.a) * f.v * 1.6; f.y += Math.sin(f.a) * f.v * 1.6;
-        if (f.x < 0 || f.x > W() - 70) { f.a = Math.PI - f.a; f.x = Math.max(0, Math.min(W() - 70, f.x)); }
-        if (f.y < 0 || f.y > H() - 35) { f.a = -f.a; f.y = Math.max(0, Math.min(H() - 35, f.y)); }
+        if (f.x < 0 || f.x > W() - 70) { f.a = f.to = Math.PI - f.a; f.x = Math.max(0, Math.min(W() - 70, f.x)); }
+        if (f.y < 0 || f.y > H() - 35) { f.a = f.to = -f.a; f.y = Math.max(0, Math.min(H() - 35, f.y)); }
         f.el.style.transform = `translate(${f.x}px,${f.y}px) rotate(${f.a}rad)`;
       }
       if (!over) raf = requestAnimationFrame(step);
