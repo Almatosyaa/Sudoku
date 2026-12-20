@@ -1,4 +1,5 @@
 import { candidates, hint, ROW, COL, BOX, PEERS, Difficulty, Grid } from './sudoku';
+import { GAMES, openGames } from './games';
 import { currentPack, packStart, packEnd, packPuzzle, PACK_SIZE } from './packs';
 
 type Snap = { grid: Grid; notes: number[] };
@@ -13,7 +14,7 @@ interface Result { s: 'won' | 'lost'; t: number } // лучший результ
 const LEVELS: { id: Difficulty; name: string }[] = [
   { id: 'medium', name: 'Средний' }, { id: 'hard', name: 'Сложный' }, { id: 'master', name: 'Мастер' },
 ];
-const MAX_HINTS = 3, MAX_MISTAKES = 3;
+const MAX_MISTAKES = 3; // подсказки без лимита: каждая стоит мини-игры
 const MONTHS = ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'];
 
 const $ = (s: string) => document.querySelector(s) as HTMLElement;
@@ -44,7 +45,7 @@ function show(id: Screen) {
   for (const s of ['menu', 'home', 'archive', 'play']) $('#' + s).hidden = s !== id;
   clearInterval(tick);
   if (id === 'play') tick = window.setInterval(() => {
-    if (!game || game.done || document.hidden) return;
+    if (!game || game.done || document.hidden || !$('#mg').hidden) return;
     game.time++; $('#time').textContent = fmt(game.time);
     if (game.time % 5 === 0) save();
   }, 1000);
@@ -137,8 +138,7 @@ function render() {
     }).join('');
   }
   $('#mist').setAttribute('aria-label', `Жизни: ${MAX_MISTAKES - g.mistakes} из ${MAX_MISTAKES}`);
-  $('#hintn').textContent = String(MAX_HINTS - g.hints);
-  ($('#hint') as HTMLButtonElement).disabled = g.hints >= MAX_HINTS || g.done;
+  ($('#hint') as HTMLButtonElement).disabled = g.done;
   $('#notes').classList.toggle('on', notesMode);
   $('#notes').setAttribute('aria-pressed', String(notesMode));
   $('#auto').classList.toggle('on', !!g.auto);
@@ -209,8 +209,14 @@ function undo() { // отмена не возвращает потраченны
   g.grid = s.grid; g.notes = s.notes; afterMove();
 }
 
+function askHint() {
+  const g = game; if (!g || g.done) return;
+  const keep = sel;
+  openGames(GAMES, win => { if (win && game === g && !g.done) { sel = keep; useHint(); } });
+}
+
 function useHint() {
-  const g = game; if (!g || g.done || g.hints >= MAX_HINTS) return;
+  const g = game; if (!g || g.done) return;
   const h = sel >= 0 && !locked(g, sel) ? { index: sel, value: g.solution[sel] } : hint(g.grid, g.solution);
   if (!h) return;
   pushHistory(); g.hints++;
@@ -281,7 +287,7 @@ function afterMove() {
   on('#undo', undo);
   on('#erase', erase);
   on('#notes', () => { notesMode = !notesMode; render(); });
-  on('#hint', useHint);
+  on('#hint', askHint);
   on('#auto', autoNotes);
   on('#again', () => {
     $('#modal').hidden = true;
