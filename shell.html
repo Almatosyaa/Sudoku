@@ -76,7 +76,7 @@ body[data-lvl=menu] .fabric{background-image:url(menu-bg.webp)}
 /* Игра */
 .bar{display:flex;justify-content:space-between;align-items:center;font-weight:800;margin:0 6px 10px;font-size:15px}
 .mist{display:flex;align-items:center;gap:8px}#mist{display:flex;gap:5px}
-#mist{gap:4px}#mist{gap:6px}#mist i{width:28px;height:28px;background:url(pearl.svg) center/contain no-repeat;transition:opacity .3s}#mist i.x{background-image:url(pearl-lost.svg)}#mist i.new{animation:pop .45s}
+#mist{gap:4px}#mist{gap:6px}#mist i{width:30px;height:30px;background:url(heart.webp) center/contain no-repeat;transition:opacity .3s}#mist i.x{background-image:url(heart-lost.webp)}#mist i.new{animation:pop .45s}
 #time{font-weight:700;font-size:18px}
 /* Японское поле: белая бумага, чёрная тушь, без скруглений */
 .c,#pad button,.tile b,#time{font-family:Gabriela,Georgia,serif}
@@ -156,6 +156,7 @@ body[data-lvl=menu] .fabric{background-image:url(menu-bg.webp)}
 .pearls i{position:absolute;top:0;border-radius:50%;background:url(pearl.svg) center/contain}
 #modal:not([hidden]) .box{animation:boxin .35s cubic-bezier(.2,.9,.3,1.2)}
 @keyframes boxin{from{transform:translateY(30px) scale(.95);opacity:0}}
+.klives{display:flex;gap:4px}.klives i{width:24px;height:24px;background:url(heart.webp) center/contain no-repeat;transition:opacity .3s}.klives i.x{background-image:url(heart-lost.webp)}
 [hidden]{display:none!important}
 @media(prefers-reduced-motion:reduce){.shake,.pop,.koi .spr,.st.pick,#modal .box{animation:none!important}}
 </style>

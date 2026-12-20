@@ -31,11 +31,11 @@ export function openGames(games: MiniGame[], onResult: (win: boolean) => void, s
   const play = (g: MiniGame) => {
     $('#mgtitle').textContent = g.name;
     body.innerHTML = '<div id="mgplay"></div>';
-    stop = g.start($('#mgplay'), win => {
+    stop = g.start($('#mgplay'), (win, summary) => {
       stop = null;
       const again = '<button class="big" id="mgagain">Ещё раз</button><button class="ghost" id="mgback">Другая игра</button>';
-      body.innerHTML = `<div class="mgres"><h4>${win ? 'Победа!' : 'Не вышло'}</h4><p>${
-        sandbox ? (win ? 'Отлично сыграно.' : 'Попробуй ещё раз.') : win ? 'Подсказка уже на поле.' : 'Попробуй ещё раз или выбери другую игру.'}</p>
+      body.innerHTML = `<div class="mgres"><h4>${summary ? (win ? 'Рекорд!' : 'Игра окончена') : win ? 'Победа!' : 'Не вышло'}</h4><p>${
+        summary ? summary : sandbox ? (win ? 'Отлично сыграно.' : 'Попробуй ещё раз.') : win ? 'Подсказка уже на поле.' : 'Попробуй ещё раз или выбери другую игру.'}</p>
         <div class="row">${win && !sandbox ? '<button class="big" id="mgok">К судоку</button>' : again}</div></div>`;
       if (win) confetti(body);
       if (win && !sandbox) { onResult(true); $('#mgok').onclick = close; }

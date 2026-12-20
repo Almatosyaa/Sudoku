@@ -4,15 +4,17 @@ import type { MiniGame } from './types';
 import { best } from './best';
 
 const N = 7, KINDS = 5, GOAL = 300, TIME = 45, PTS = 10;
+// Бесконечный режим: старт 30 с, каждое совпадение даёт +2 с, каждая ступень цепочки ещё +1 с, максимум 60 с
+const E_START = 30, E_MAX = 60;
 
 export const match3: MiniGame = {
   id: 'match3',
   name: 'Три в ряд',
   rules: `Меняй соседние звёздочки местами и собирай 3 и больше одного цвета. Набери ${GOAL} очков за ${TIME} секунд.`,
-  endlessRules: 'Без таймера и цели: собирай звёздочки сколько хочешь и бей свой рекорд.',
+  endlessRules: 'На старте 30 секунд, каждое совпадение добавляет время, цепочки ещё больше. Бей свой рекорд очков.',
   start(root, done, endless = false) {
     let b: number[] = [];
-    let score = 0, left = TIME, busy = false, over = false, pick = -1;
+    let score = 0, left = endless ? E_START : TIME, busy = false, over = false, pick = -1;
     const rnd = () => Math.floor(Math.random() * KINDS);
 
     // Поле без готовых совпадений на старте
@@ -25,7 +27,8 @@ export const match3: MiniGame = {
     }
 
     root.innerHTML = endless
-      ? `<div class="mg-bar"><span>Очки <b id="m3s">0</b></span><span>Рекорд <b id="m3b">${best('match3')}</b></span></div><div class="m3" id="m3"></div>`
+      ? `<div class="mg-bar"><span>Очки <b id="m3s">0</b> · рекорд <b id="m3b">${best('match3')}</b></span><span id="m3t">${E_START}</span></div>
+      <div class="mg-prog"><i id="m3p" style="width:${E_START / E_MAX * 100}%"></i></div><div class="m3" id="m3"></div>`
       : `<div class="mg-bar"><span>Очки <b id="m3s">0</b> / ${GOAL}</span><span id="m3t">${TIME}</span></div>
       <div class="mg-prog"><i id="m3p"></i></div><div class="m3" id="m3"></div>`;
     const el = root.querySelector('#m3') as HTMLElement;
@@ -38,7 +41,7 @@ export const match3: MiniGame = {
         c.classList.toggle('pick', i === pick);
       });
       (root.querySelector('#m3s') as HTMLElement).textContent = String(score);
-      if (endless) (root.querySelector('#m3b') as HTMLElement).textContent = String(best('match3', score));
+      if (endless) (root.querySelector('#m3b') as HTMLElement).textContent = String(Math.max(best('match3'), score));
       else (root.querySelector('#m3p') as HTMLElement).style.width = Math.min(100, score / GOAL * 100) + '%';
     };
 
@@ -88,6 +91,12 @@ export const match3: MiniGame = {
           { transform: 'scale(1.25)', filter: 'brightness(1.8)', offset: 0.4 },
           { transform: 'scale(0)', filter: 'brightness(2)', opacity: 0 }], { duration: 280, easing: 'ease-in', fill: 'forwards' })));
         pop([...m][Math.floor(m.size / 2)], combo > 1 ? `+${gain} ×${combo}` : `+${gain}`);
+        if (endless && !over) {
+          const add = 2 + (combo - 1);
+          left = Math.min(E_MAX, left + add); showTime();
+          const t = root.querySelector('#m3t') as HTMLElement;
+          t.animate([{ transform: 'scale(1.5)', color: '#3e8f2a' }, { transform: 'scale(1)' }], { duration: 450, easing: 'ease-out' });
+        }
         m.forEach(i => (b[i] = -1));
         // Падение: для каждой клетки запоминаем, с какой высоты она прилетела
         const drop: number[] = Array(N * N).fill(0);
@@ -154,16 +163,23 @@ export const match3: MiniGame = {
       draw();
     });
 
+    function showTime() {
+      (root.querySelector('#m3t') as HTMLElement).textContent = String(left);
+      if (endless) (root.querySelector('#m3p') as HTMLElement).style.width = left / E_MAX * 100 + '%';
+    }
     const timer = setInterval(() => {
-      if (over || endless) return;
-      left--; (root.querySelector('#m3t') as HTMLElement).textContent = String(left);
-      if (left <= 0) finish(score >= GOAL);
+      if (over) return;
+      left--; showTime();
+      if (left <= 0) finish(!endless && score >= GOAL);
     }, 1000);
 
     function finish(win: boolean) {
       if (over) return;
       over = true; clearInterval(timer);
-      setTimeout(() => done(win), 350);
+      if (endless) {
+        const old = best('match3'); best('match3', score);
+        setTimeout(() => done(score > old, `Очки: ${score}. ${score > old ? 'Новый рекорд!' : `Рекорд: ${old}`}`), 350);
+      } else setTimeout(() => done(win), 350);
     }
 
     draw();
