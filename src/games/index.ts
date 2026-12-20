@@ -1,9 +1,11 @@
 // Выбор мини-игры за подсказку
 import type { MiniGame } from './types';
 import { match3 } from './match3';
+import { memory } from './memory';
+import { koi } from './koi';
 
 const SOON = [{ name: 'Вторая игра', rules: 'Скоро' }, { name: 'Третья игра', rules: 'Скоро' }];
-export const GAMES: MiniGame[] = [match3];
+export const GAMES: MiniGame[] = [match3, koi, memory];
 
 const $ = (s: string) => document.querySelector(s) as HTMLElement;
 let stop: (() => void) | null = null;
