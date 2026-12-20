@@ -41,7 +41,7 @@ button:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
 .serif,h1,h2,h3,.mbtn,#tabs button{font-family:Gabriela,Georgia,serif}
 header{padding:calc(env(safe-area-inset-top) + 14px) 16px 6px}
 header .in{max-width:520px;margin:auto;display:flex;align-items:center;gap:12px}
-h1{font-size:34px;line-height:1.05;margin:0;font-weight:800;flex:1;letter-spacing:.02em}
+h1{font-size:34px;line-height:1.05;margin:0;font-weight:800;flex:1;letter-spacing:.02em;white-space:nowrap;min-width:0}#lvlname{font-size:clamp(24px,7.6vw,34px)}
 main{width:100%;max-width:520px;margin:auto;padding:10px 12px calc(env(safe-area-inset-bottom) + 16px)}
 .hbtn{font-weight:800;font-size:15px;padding:9px 16px;border-radius:999px;border:1.5px solid var(--ink);background:var(--paper2);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);min-height:42px}
 /* Меню */
@@ -161,6 +161,7 @@ body[data-lvl=menu] .fabric{background-image:url(menu-bg.webp)}
 @media(prefers-reduced-motion:reduce){.shake,.pop,.koi .spr,.st.pick,#modal .box{animation:none!important}}
 .hpt{position:absolute;inset:0;-webkit-tap-highlight-color:transparent;touch-action:manipulation}.hpt input{position:absolute;width:1px;height:1px;margin:0;opacity:0;visibility:hidden}#pad button{position:relative}
 .msnd{display:flex;gap:10px;justify-content:center}.msnd button{font:inherit;font-size:16px;color:var(--ink);padding:8px 16px;border:1.5px solid var(--ink);border-radius:999px;background:var(--paper2);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}.msnd button.off{opacity:.55;text-decoration:line-through}
+.hbtn.mute{width:42px;padding:0;display:grid;place-items:center;flex:none}.mute svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 </style>
 </head>
 <body data-lvl="menu">
@@ -193,7 +194,7 @@ body[data-lvl=menu] .fabric{background-image:url(menu-bg.webp)}
  <main><div id="packs"></div></main>
 </section>
 <section id="play" hidden>
- <header><div class="in"><h1 id="lvlname">SUDOKU</h1><button id="back" class="hbtn">Меню</button></div></header>
+ <header><div class="in"><h1 id="lvlname">SUDOKU</h1><button class="hbtn mute" aria-label="Звук"></button><button id="back" class="hbtn">Меню</button></div></header>
  <main>
   <div class="bar"><span class="mist" id="mist" role="img"></span><span><b id="time">0:00</b></span></div>
   <div id="board"></div>
@@ -210,7 +211,7 @@ body[data-lvl=menu] .fabric{background-image:url(menu-bg.webp)}
  </main>
 </section>
 <div id="mg" hidden><div class="box mgbox">
- <div class="mghead"><h3 id="mgtitle">Подсказка за игру</h3><button class="hbtn" id="mgclose">Закрыть</button></div>
+ <div class="mghead"><h3 id="mgtitle">Подсказка за игру</h3><button class="hbtn mute" aria-label="Звук"></button><button class="hbtn" id="mgclose">Закрыть</button></div>
  <div id="mgbody"></div>
 </div></div>
 <div id="modal" hidden><div class="box">

@@ -198,6 +198,13 @@ export function toggle(k: 'music' | 'sfx') {
   prefs[k] = !prefs[k]; store.set(k, prefs[k]); unlock(); sync(); return prefs[k];
 }
 
+// Общий мьют: если хоть что-то звучит, выключаем всё; иначе включаем всё
+export function muteAll() {
+  const on = !(prefs.music || prefs.sfx);
+  prefs.music = prefs.sfx = on; store.set('music', on); store.set('sfx', on);
+  unlock(); sync(); return on;
+}
+
 function unlock() {
   init(); if (!ctx) return;
   if (ctx.state !== 'running') ctx.resume().then(sync, () => {}); else sync();
