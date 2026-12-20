@@ -1,5 +1,5 @@
 // Офлайн-режим: сначала отдаём из кэша, в фоне обновляем.
-const CACHE = 'sudoku-v20261216174525';
+const CACHE = 'sudoku-v20261220091638';
 const CORE = ['./', 'index.html', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png', 'menu-bg.webp', 'title.png', 'heart.png', 'heart-broken.png', 'bg-medium.webp', 'bg-hard.webp', 'bg-master.webp'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(CORE)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => {

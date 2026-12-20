@@ -24,8 +24,10 @@ body[data-lvl=master]{--acc:#7d1018;--tint:rgba(240,170,160,.55);--same:rgba(220
 body[data-lvl=menu]{--acc:#4a3a12;--tint:rgba(230,215,160,.55);--same:rgba(190,150,60,.3)}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html,body{min-height:100%}
-body{font-variant-numeric:lining-nums;margin:0;color:var(--ink);font:16px/1.4 Nunito,system-ui,sans-serif;overflow-x:clip;user-select:none;-webkit-user-select:none;background:#b3a171}
-.fabric{position:fixed;inset:0;z-index:-1;background:#b3a171 url(menu-bg.webp) center/cover;transition:background-image .3s}
+html{background:#b3a171}html:has(body[data-lvl=medium]){background:#d8d29a}html:has(body[data-lvl=hard]){background:#7db0cb}html:has(body[data-lvl=master]){background:#bb655c}
+body{font-variant-numeric:lining-nums;margin:0;color:var(--ink);font:16px/1.4 Nunito,system-ui,sans-serif;overflow-x:clip;user-select:none;-webkit-user-select:none}
+/* На iOS в режиме «экран Домой» inset:0 не доходит до зоны индикатора, поэтому тянем фон с запасом */
+.fabric{position:fixed;top:0;left:0;right:0;height:calc(100vh + env(safe-area-inset-bottom) + 120px);z-index:-1;background:#b3a171 url(menu-bg.webp) center/cover;transition:background-image .3s}
 body[data-lvl=medium] .fabric{background-image:url(bg-medium.webp);background-color:#d8d29a}
 body[data-lvl=hard] .fabric{background-image:url(bg-hard.webp);background-color:#7db0cb}
 body[data-lvl=master] .fabric{background-image:url(bg-master.webp);background-color:#bb655c}
