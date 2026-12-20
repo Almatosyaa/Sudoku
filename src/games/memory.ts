@@ -1,5 +1,6 @@
 // Мини-игра «Найди пару»: 8 пар карточек с украшениями, всё найти за TIME секунд.
 import type { MiniGame } from './types';
+import { best } from './best';
 
 const TIME = 60;
 // Рисунки на карточках: жемчуг, кольцо, бант, веер, сердце, луна, цветок, звезда
@@ -18,12 +19,14 @@ export const memory: MiniGame = {
   id: 'memory',
   name: 'Найди пару',
   rules: `Переворачивай карточки и находи одинаковые. Найди все 8 пар за ${TIME} секунд.`,
-  start(root, done) {
+  endlessRules: 'Без таймера: нашёл все пары, карточки перемешиваются, и начинается новый раунд.',
+  start(root, done, endless = false) {
     const deck = [...ICONS.keys(), ...ICONS.keys()];
-    for (let i = deck.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [deck[i], deck[j]] = [deck[j], deck[i]]; }
-    let open: number[] = [], found = 0, left = TIME, over = false, lock = false;
+    const shuffle = () => { for (let i = deck.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [deck[i], deck[j]] = [deck[j], deck[i]]; } };
+    shuffle();
+    let open: number[] = [], found = 0, left = TIME, over = false, lock = false, round = 1;
 
-    root.innerHTML = `<div class="mg-bar"><span>Пары <b id="mms">0</b> / 8</span><span id="mmt">${TIME}</span></div>
+    root.innerHTML = `<div class="mg-bar"><span>Пары <b id="mms">0</b> / 8</span>${endless ? `<span>Раунд <b id="mmr">1</b> · рекорд <b id="mmb">${best('memory')}</b></span>` : `<span id="mmt">${TIME}</span>`}</div>
       <div class="mg-prog"><i id="mmp"></i></div>
       <div class="mem">${deck.map((k, i) => `<button class="mc" data-i="${i}" aria-label="Карточка"><span class="back"></span><span class="face"><svg viewBox="0 0 40 40">${ICONS[k]}</svg></span></button>`).join('')}</div>`;
     const cards = [...root.querySelectorAll<HTMLElement>('.mc')];
@@ -41,7 +44,7 @@ export const memory: MiniGame = {
         for (const k of [a, b]) cards[k].animate([{ transform: 'scale(1)' }, { transform: 'scale(1.12)' }, { transform: 'scale(1)' }], { duration: 420, delay: 300, easing: 'ease-out' });
         (root.querySelector('#mms') as HTMLElement).textContent = String(found);
         (root.querySelector('#mmp') as HTMLElement).style.width = found / 8 * 100 + '%';
-        if (found === 8) finish(true);
+        if (found === 8) { if (endless) nextRound(); else finish(true); }
       } else {
         lock = true;
         setTimeout(() => { for (const k of [a, b]) cards[k].animate([{ transform: 'translateX(0)' }, { transform: 'translateX(-5px)' }, { transform: 'translateX(5px)' }, { transform: 'translateX(0)' }], { duration: 260 }); }, 380);
@@ -49,8 +52,30 @@ export const memory: MiniGame = {
       }
     });
 
+    // Новый раунд: карточки закрываются, тасуются и раздаются заново
+    function nextRound() {
+      lock = true;
+      best('memory', round);
+      setTimeout(() => {
+        cards.forEach(c => c.classList.remove('up', 'ok'));
+        setTimeout(() => {
+          shuffle();
+          cards.forEach((c, i) => {
+            c.querySelector('.face')!.innerHTML = `<svg viewBox="0 0 40 40">${ICONS[deck[i]]}</svg>`;
+            c.animate([{ transform: 'scale(1)' }, { transform: `translate(${(Math.random() - .5) * 60}px,${(Math.random() - .5) * 60}px) scale(.6) rotate(${(Math.random() - .5) * 40}deg)` }, { transform: 'scale(1)' }], { duration: 700, delay: i * 25, easing: 'ease-in-out' });
+          });
+          found = 0; round++;
+          (root.querySelector('#mms') as HTMLElement).textContent = '0';
+          (root.querySelector('#mmp') as HTMLElement).style.width = '0%';
+          (root.querySelector('#mmr') as HTMLElement).textContent = String(round);
+          (root.querySelector('#mmb') as HTMLElement).textContent = String(best('memory'));
+          setTimeout(() => (lock = false), 1100);
+        }, 550);
+      }, 700);
+    }
+
     const timer = setInterval(() => {
-      if (over) return;
+      if (over || endless) return;
       left--; (root.querySelector('#mmt') as HTMLElement).textContent = String(left);
       if (left <= 0) finish(false);
     }, 1000);

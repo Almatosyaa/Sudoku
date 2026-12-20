@@ -1,6 +1,7 @@
 // Мини-игра «Три в ряд»: меняй соседние камни, собирай 3+ одного цвета.
 // Победа: набрать GOAL очков за TIME секунд.
 import type { MiniGame } from './types';
+import { best } from './best';
 
 const N = 7, KINDS = 5, GOAL = 300, TIME = 45, PTS = 10;
 
@@ -8,7 +9,8 @@ export const match3: MiniGame = {
   id: 'match3',
   name: 'Три в ряд',
   rules: `Меняй соседние звёздочки местами и собирай 3 и больше одного цвета. Набери ${GOAL} очков за ${TIME} секунд.`,
-  start(root, done) {
+  endlessRules: 'Без таймера и цели: собирай звёздочки сколько хочешь и бей свой рекорд.',
+  start(root, done, endless = false) {
     let b: number[] = [];
     let score = 0, left = TIME, busy = false, over = false, pick = -1;
     const rnd = () => Math.floor(Math.random() * KINDS);
@@ -22,7 +24,9 @@ export const match3: MiniGame = {
       b.push(k);
     }
 
-    root.innerHTML = `<div class="mg-bar"><span>Очки <b id="m3s">0</b> / ${GOAL}</span><span id="m3t">${TIME}</span></div>
+    root.innerHTML = endless
+      ? `<div class="mg-bar"><span>Очки <b id="m3s">0</b></span><span>Рекорд <b id="m3b">${best('match3')}</b></span></div><div class="m3" id="m3"></div>`
+      : `<div class="mg-bar"><span>Очки <b id="m3s">0</b> / ${GOAL}</span><span id="m3t">${TIME}</span></div>
       <div class="mg-prog"><i id="m3p"></i></div><div class="m3" id="m3"></div>`;
     const el = root.querySelector('#m3') as HTMLElement;
     el.innerHTML = b.map((_, i) => `<button class="st" data-i="${i}" aria-label="Звёздочка"></button>`).join('');
@@ -34,7 +38,8 @@ export const match3: MiniGame = {
         c.classList.toggle('pick', i === pick);
       });
       (root.querySelector('#m3s') as HTMLElement).textContent = String(score);
-      (root.querySelector('#m3p') as HTMLElement).style.width = Math.min(100, score / GOAL * 100) + '%';
+      if (endless) (root.querySelector('#m3b') as HTMLElement).textContent = String(best('match3', score));
+      else (root.querySelector('#m3p') as HTMLElement).style.width = Math.min(100, score / GOAL * 100) + '%';
     };
 
     const matches = (): Set<number> => {
@@ -104,7 +109,7 @@ export const match3: MiniGame = {
           { transform: 'translateY(-4px)', offset: 0.88 },
           { transform: 'translateY(0)' }], { duration: 260 + drop[i] * 45, easing: 'cubic-bezier(.45,0,.75,1)' }) : null));
         draw();
-        if (score >= GOAL) return finish(true);
+        if (!endless && score >= GOAL) return finish(true);
       }
       if (!hasMove()) {
         b = b.map(rnd); draw();
@@ -150,7 +155,7 @@ export const match3: MiniGame = {
     });
 
     const timer = setInterval(() => {
-      if (over) return;
+      if (over || endless) return;
       left--; (root.querySelector('#m3t') as HTMLElement).textContent = String(left);
       if (left <= 0) finish(score >= GOAL);
     }, 1000);

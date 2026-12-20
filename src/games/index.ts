@@ -9,20 +9,21 @@ export const GAMES: MiniGame[] = [match3, koi, memory];
 
 const $ = (s: string) => document.querySelector(s) as HTMLElement;
 let stop: (() => void) | null = null;
+let closing: Animation | null = null;
 
 export function openGames(games: MiniGame[], onResult: (win: boolean) => void, sandbox = false) {
   const box = $('#mg'), body = $('#mgbody');
   const close = () => {
     stop?.(); stop = null;
-    const a = box.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 200, easing: 'ease-in' });
-    a.onfinish = () => (box.hidden = true);
+    closing = box.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 200, easing: 'ease-in' });
+    closing.onfinish = () => { box.hidden = true; closing = null; };
   };
   $('#mgclose').onclick = () => { close(); onResult(false); };
 
   const list = () => {
     $('#mgtitle').textContent = sandbox ? 'Мини-игры' : 'Подсказка за игру';
     body.innerHTML = `<p class="mgtext">${sandbox ? 'Играй просто так, без судоку.' : 'Выиграй в мини-игру, и подсказка твоя.'}</p><div class="mglist">${
-      games.map((g, k) => `<button data-k="${k}"><b>${g.name}</b><small>${g.rules}</small></button>`).join('')}${
+      games.map((g, k) => `<button data-k="${k}"><b>${g.name}</b><small>${sandbox && g.endlessRules ? g.endlessRules : g.rules}</small></button>`).join('')}${
       SOON.slice(0, 3 - games.length).map(g => `<button disabled><b>${g.name}</b><small>${g.rules}</small></button>`).join('')}</div>`;
     body.querySelectorAll<HTMLElement>('[data-k]').forEach(b => (b.onclick = () => play(games[+b.dataset.k!])));
   };
@@ -39,9 +40,10 @@ export function openGames(games: MiniGame[], onResult: (win: boolean) => void, s
       if (win) confetti(body);
       if (win && !sandbox) { onResult(true); $('#mgok').onclick = close; }
       else { $('#mgagain').onclick = () => play(g); $('#mgback').onclick = list; }
-    });
+    }, sandbox);
   };
 
+  if (closing) { closing.onfinish = null; closing.cancel(); closing = null; }
   box.hidden = false;
   box.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 220, easing: 'ease-out' });
   box.firstElementChild!.animate([{ transform: 'translateY(30px) scale(.96)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 320, easing: 'cubic-bezier(.2,.9,.3,1.2)' });

@@ -145,10 +145,11 @@ body[data-lvl=menu] .fabric{background-image:url(menu-bg.webp)}
 .mc.ok .face{background:#f4ecd2;box-shadow:inset 0 0 0 3px var(--acc)}
 .pond{position:relative;height:min(62vh,420px);border-radius:18px;overflow:hidden;background:radial-gradient(circle at 40% 30%,#7cc3dc,#2a6f90 60%,#1b4c66);box-shadow:inset 0 8px 22px rgba(0,0,0,.45),0 0 0 6px #8a7a5a,0 0 0 8px #3b3324;margin:8px;touch-action:none}
 .pond:before{content:"";position:absolute;inset:0;background:url(bg-hard.webp) center/cover;opacity:.25;mix-blend-mode:screen;pointer-events:none}
-.koi{position:absolute;left:0;top:0;width:70px;height:35px;padding:0;will-change:transform}
-.koi svg{width:100%;height:100%;pointer-events:none;transform-origin:70% 50%;animation:swim var(--d,.6s) ease-in-out infinite alternate}
-@keyframes swim{from{transform:skewY(-5deg) scaleX(.97)}to{transform:skewY(5deg) scaleX(1.02)}}
-.koi.caught svg{animation:none;transform:scale(1.4);opacity:0;transition:transform .4s ease-out,opacity .4s}.koi.bad svg{animation:shake .15s 2}
+.koi{position:absolute;left:0;top:0;width:72px;height:72px;padding:0;will-change:transform}
+.koi .spr{position:absolute;inset:0;background-size:400% 100%;background-repeat:no-repeat;filter:drop-shadow(3px 6px 3px rgba(0,30,50,.35));animation:tail var(--d,.6s) steps(4) infinite;pointer-events:none}
+.koi.gold .spr{background-image:url(koi-gold.webp)}.koi.dark .spr{background-image:url(koi-dark.webp)}
+@keyframes tail{from{background-position:0 0}to{background-position:-288px 0}}
+.koi.caught .spr{animation:none;transform:scale(1.4);opacity:0;transition:transform .4s ease-out,opacity .4s}.koi.bad .spr{animation:shake .15s 2}
 .ripple{position:absolute;width:10px;height:10px;margin:-5px 0 0 -5px;border-radius:50%;border:2px solid rgba(255,248,220,.95);pointer-events:none;animation:ripple .9s ease-out forwards}.ripple.dark{border-color:rgba(21,17,14,.7)}
 @keyframes ripple{to{transform:scale(9);opacity:0;border-width:1px}}
 .mgres{position:relative}.pearls{position:absolute;inset:0;pointer-events:none;overflow:visible}
@@ -156,7 +157,7 @@ body[data-lvl=menu] .fabric{background-image:url(menu-bg.webp)}
 #modal:not([hidden]) .box{animation:boxin .35s cubic-bezier(.2,.9,.3,1.2)}
 @keyframes boxin{from{transform:translateY(30px) scale(.95);opacity:0}}
 [hidden]{display:none!important}
-@media(prefers-reduced-motion:reduce){.shake,.pop,.koi svg,.st.pick,#modal .box{animation:none!important}}
+@media(prefers-reduced-motion:reduce){.shake,.pop,.koi .spr,.st.pick,#modal .box{animation:none!important}}
 </style>
 </head>
 <body data-lvl="menu">

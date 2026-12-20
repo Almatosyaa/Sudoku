@@ -9,7 +9,7 @@ const html=fs.readFileSync("shell.html","utf8").replace("<script>/*APP*/</script
 fs.writeFileSync("dist/index.html",html);
 fs.writeFileSync("dist/sw.js",fs.readFileSync("sw.js","utf8").replace("__VER__",process.argv[1]));
 fs.copyFileSync("manifest.webmanifest","dist/manifest.webmanifest");' "$VER"
-cp menu-bg.webp title.png pearl.svg pearl-lost.svg bg-*.webp star-*.webp dist/
+cp menu-bg.webp title.png pearl.svg pearl-lost.svg bg-*.webp star-*.webp koi-gold.webp koi-dark.webp dist/
 python3 make-icons.py
 # Сайт для GitHub Pages
 rm -rf docs && mkdir docs && cp dist/* docs/ && rm docs/app.js && touch docs/.nojekyll
