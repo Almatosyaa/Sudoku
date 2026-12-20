@@ -1,4 +1,5 @@
 import { haptic } from '../haptic';
+import { sfx } from '../audio';
 // Мини-игра «Поймай карпа»: тапай по золотым карпам, не трогай чёрных.
 import type { MiniGame } from './types';
 import { best } from './best';
@@ -53,6 +54,7 @@ export const koi: MiniGame = {
         // Добавляем рыб по мере роста сложности, до 9
         if (f.gold && score % 10 === 0 && fish.length < 9) spawn();
       } else score = Math.max(0, score + (f.gold ? 1 : -1));
+      if (f.gold) sfx('catch', score); else sfx('dark');
       el.classList.add(f.gold ? 'caught' : 'bad');
       // Круги на воде в месте касания
       const rect = pond.getBoundingClientRect();

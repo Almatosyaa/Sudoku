@@ -1,3 +1,4 @@
+import { sfx } from '../audio';
 // Мини-игра «Три в ряд»: меняй соседние камни, собирай 3+ одного цвета.
 // Победа: набрать GOAL очков за TIME секунд.
 import type { MiniGame } from './types';
@@ -90,6 +91,7 @@ export const match3: MiniGame = {
           { transform: 'scale(1)', filter: 'brightness(1)' },
           { transform: 'scale(1.25)', filter: 'brightness(1.8)', offset: 0.4 },
           { transform: 'scale(0)', filter: 'brightness(2)', opacity: 0 }], { duration: 280, easing: 'ease-in', fill: 'forwards' })));
+        sfx('match', combo);
         pop([...m][Math.floor(m.size / 2)], combo > 1 ? `+${gain} ×${combo}` : `+${gain}`);
         if (endless && !over) {
           const add = 2 + (combo - 1);
@@ -134,7 +136,7 @@ export const match3: MiniGame = {
         anim(cells[i], back ? [{ transform: 'none' }, { transform: `translate(${dx}px,${dy}px)` }, { transform: 'none' }] : [{ transform: 'none' }, { transform: `translate(${dx}px,${dy}px)` }], { duration: back ? 320 : 180, easing: 'ease-in-out' }),
         anim(cells[j], back ? [{ transform: 'none' }, { transform: `translate(${-dx}px,${-dy}px)` }, { transform: 'none' }] : [{ transform: 'none' }, { transform: `translate(${-dx}px,${-dy}px)` }], { duration: back ? 320 : 180, easing: 'ease-in-out' })]);
       [b[i], b[j]] = [b[j], b[i]];
-      if (!matches().size) { [b[i], b[j]] = [b[j], b[i]]; await go(true); }
+      if (!matches().size) { [b[i], b[j]] = [b[j], b[i]]; sfx('nope'); await go(true); }
       else { await go(); draw(); await resolve(); }
       busy = false;
     }

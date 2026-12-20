@@ -1,4 +1,5 @@
 import { haptic } from './haptic';
+import { music, sfx, toggle, prefs } from './audio';
 import { candidates, hint, ROW, COL, BOX, PEERS, Difficulty, Grid } from './sudoku';
 import { GAMES, openGames } from './games';
 import { currentPack, packStart, packEnd, packPuzzle, PACK_SIZE } from './packs';
@@ -51,6 +52,7 @@ function show(id: Screen) {
     if (game.time % 5 === 0) save();
   }, 1000);
   document.body.dataset.lvl = id === 'play' && game ? game.difficulty : id === 'home' ? level : 'menu';
+  music(id === 'play' && game ? game.difficulty : 'menu');
   if (id === 'menu') renderMenu();
   if (id === 'home') renderHome();
   if (id === 'archive') renderArchive();
@@ -186,13 +188,14 @@ function input(d: number) {
       g.auto = false; g.savedNotes = undefined;
     }
     g.notes[sel] ^= 1 << d;
+    sfx('note');
   } else {
     pushHistory();
-    if (g.grid[sel] === d) g.grid[sel] = 0;
+    if (g.grid[sel] === d) { g.grid[sel] = 0; sfx('click'); }
     else {
       g.grid[sel] = d; g.notes[sel] = 0;
-      if (d !== g.solution[sel]) { g.mistakes++; flash(sel); }
-      else for (const p of PEERS[sel]) g.notes[p] &= ~(1 << d);
+      if (d !== g.solution[sel]) { g.mistakes++; flash(sel); sfx('mistake'); }
+      else { sfx('tap'); for (const p of PEERS[sel]) g.notes[p] &= ~(1 << d); }
     }
   }
   afterMove();
@@ -201,7 +204,7 @@ function input(d: number) {
 function erase() {
   const g = game;
   if (!g || g.done || sel < 0 || locked(g, sel) || (!g.grid[sel] && !g.notes[sel])) return;
-  pushHistory(); g.grid[sel] = 0; g.notes[sel] = 0; afterMove();
+  pushHistory(); g.grid[sel] = 0; g.notes[sel] = 0; sfx('click'); afterMove();
 }
 
 function undo() { // отмена не возвращает потраченные ошибки и подсказки
@@ -224,7 +227,7 @@ function useHint() {
   g.grid[h.index] = h.value; g.notes[h.index] = 0;
   for (const p of PEERS[h.index]) g.notes[p] &= ~(1 << h.value);
   sel = h.index; afterMove();
-  anim(h.index, 'pop');
+  anim(h.index, 'pop'); sfx('hint');
 }
 
 function autoNotes() {
@@ -251,13 +254,13 @@ function modal(title: string, text: string, sub: string, primary: string) {
 function afterMove() {
   const g = game!;
   if (g.grid.every((v, i) => v === g.solution[i])) {
-    g.done = true; record(true);
+    g.done = true; record(true); sfx('win');
     const best = progress[g.key].t;
     modal('Решено!', `${levelName(g.difficulty)} №${g.index + 1} за ${fmt(g.time)}. Ошибок: ${g.mistakes}, подсказок: ${g.hints}.`,
       best === g.time ? 'Это твой лучший результат.' : `Лучший результат: ${fmt(best)}`,
       g.index + 1 < PACK_SIZE ? 'Следующая' : 'В меню');
   } else if (g.mistakes >= MAX_MISTAKES) {
-    g.done = true; g.lost = true; record(false);
+    g.done = true; g.lost = true; record(false); setTimeout(() => sfx('lose'), 450);
     modal('Три ошибки', 'Эта головоломка не засчитана. Можно начать её заново.', '', 'Начать заново');
   }
   save(); render();
@@ -283,6 +286,10 @@ function afterMove() {
   on('#march', () => { archFrom = 'menu'; show('archive'); });
   on('#tomenu', () => show('menu'));
   on('#mgames', () => openGames(GAMES, () => {}, true));
+  const snd = () => { $('#mmusic').classList.toggle('off', !prefs.music); $('#msfx').classList.toggle('off', !prefs.sfx); };
+  on('#mmusic', () => { toggle('music'); snd(); });
+  on('#msfx', () => { toggle('sfx'); snd(); });
+  snd();
   on('#tocurrent', () => { viewPack = currentPack(); show('home'); });
   on('#archback', () => show(archFrom));
   on('#continue', () => { if (game) { viewPack = game.pack; level = game.difficulty; show('play'); render(); } });

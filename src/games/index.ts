@@ -3,6 +3,7 @@ import type { MiniGame } from './types';
 import { match3 } from './match3';
 import { memory } from './memory';
 import { koi } from './koi';
+import { gameMusic, sfx } from '../audio';
 
 const SOON = [{ name: 'Вторая игра', rules: 'Скоро' }, { name: 'Третья игра', rules: 'Скоро' }];
 export const GAMES: MiniGame[] = [match3, koi, memory];
@@ -14,13 +15,14 @@ let closing: Animation | null = null;
 export function openGames(games: MiniGame[], onResult: (win: boolean) => void, sandbox = false) {
   const box = $('#mg'), body = $('#mgbody');
   const close = () => {
-    stop?.(); stop = null;
+    stop?.(); stop = null; gameMusic(null);
     closing = box.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 200, easing: 'ease-in' });
     closing.onfinish = () => { box.hidden = true; closing = null; };
   };
   $('#mgclose').onclick = () => { close(); onResult(false); };
 
   const list = () => {
+    gameMusic(null);
     $('#mgtitle').textContent = sandbox ? 'Мини-игры' : 'Подсказка за игру';
     body.innerHTML = `<p class="mgtext">${sandbox ? 'Играй просто так, без судоку.' : 'Выиграй в мини-игру, и подсказка твоя.'}</p><div class="mglist">${
       games.map((g, k) => `<button data-k="${k}"><b>${g.name}</b><small>${sandbox && g.endlessRules ? g.endlessRules : g.rules}</small></button>`).join('')}${
@@ -31,12 +33,14 @@ export function openGames(games: MiniGame[], onResult: (win: boolean) => void, s
   const play = (g: MiniGame) => {
     $('#mgtitle').textContent = g.name;
     body.innerHTML = '<div id="mgplay"></div>';
+    gameMusic(g.id as any);
     stop = g.start($('#mgplay'), (win, summary) => {
       stop = null;
       const again = '<button class="big" id="mgagain">Ещё раз</button><button class="ghost" id="mgback">Другая игра</button>';
       body.innerHTML = `<div class="mgres"><h4>${summary ? (win ? 'Рекорд!' : 'Игра окончена') : win ? 'Победа!' : 'Не вышло'}</h4><p>${
         summary ? summary : sandbox ? (win ? 'Отлично сыграно.' : 'Попробуй ещё раз.') : win ? 'Подсказка уже на поле.' : 'Попробуй ещё раз или выбери другую игру.'}</p>
         <div class="row">${win && !sandbox ? '<button class="big" id="mgok">К судоку</button>' : again}</div></div>`;
+      sfx(win ? 'win' : 'lose', 1, g.id === 'koi' ? 'koto' : 'bell');
       if (win) confetti(body);
       if (win && !sandbox) { onResult(true); $('#mgok').onclick = close; }
       else { $('#mgagain').onclick = () => play(g); $('#mgback').onclick = list; }

@@ -160,6 +160,7 @@ body[data-lvl=menu] .fabric{background-image:url(menu-bg.webp)}
 [hidden]{display:none!important}
 @media(prefers-reduced-motion:reduce){.shake,.pop,.koi .spr,.st.pick,#modal .box{animation:none!important}}
 .hpt{position:absolute;inset:0;-webkit-tap-highlight-color:transparent;touch-action:manipulation}.hpt input{position:absolute;width:1px;height:1px;margin:0;opacity:0;visibility:hidden}#pad button{position:relative}
+.msnd{display:flex;gap:10px;justify-content:center}.msnd button{font:inherit;font-size:16px;color:var(--ink);padding:8px 16px;border:1.5px solid var(--ink);border-radius:999px;background:var(--paper2);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}.msnd button.off{opacity:.55;text-decoration:line-through}
 </style>
 </head>
 <body data-lvl="menu">
@@ -171,6 +172,7 @@ body[data-lvl=menu] .fabric{background-image:url(menu-bg.webp)}
   <button class="mbtn" id="mcont" hidden>Продолжить</button>
   <button class="mbtn" id="march" hidden>Архив</button>
   <button class="mbtn" id="mgames">Мини-игры</button>
+  <div class="msnd"><button id="mmusic">♪ Музыка</button><button id="msfx">Звуки</button></div>
   <p class="mpack" id="mpack"></p>
  </nav>
 </section>

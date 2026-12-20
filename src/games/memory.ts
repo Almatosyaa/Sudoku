@@ -1,3 +1,4 @@
+import { sfx } from '../audio';
 // Мини-игра «Найди пару»: 8 пар карточек с украшениями, всё найти за TIME секунд.
 import type { MiniGame } from './types';
 import { best } from './best';
@@ -36,17 +37,18 @@ export const memory: MiniGame = {
       if (!c || over || lock) return;
       const i = +c.dataset.i!;
       if (c.classList.contains('up') || c.classList.contains('ok')) return;
-      c.classList.add('up'); open.push(i);
+      c.classList.add('up'); open.push(i); sfx('flip');
       if (open.length < 2) return;
       const [a, b] = open; open = [];
       if (deck[a] === deck[b]) {
-        cards[a].classList.add('ok'); cards[b].classList.add('ok'); found++;
+        cards[a].classList.add('ok'); cards[b].classList.add('ok'); found++; setTimeout(() => sfx('pair'), 150);
         for (const k of [a, b]) cards[k].animate([{ transform: 'scale(1)' }, { transform: 'scale(1.12)' }, { transform: 'scale(1)' }], { duration: 420, delay: 300, easing: 'ease-out' });
         (root.querySelector('#mms') as HTMLElement).textContent = String(found);
         (root.querySelector('#mmp') as HTMLElement).style.width = found / 8 * 100 + '%';
         if (found === 8) { if (endless) nextRound(); else finish(true); }
       } else {
         lock = true;
+        setTimeout(() => sfx('nope'), 380);
         setTimeout(() => { for (const k of [a, b]) cards[k].animate([{ transform: 'translateX(0)' }, { transform: 'translateX(-5px)' }, { transform: 'translateX(5px)' }, { transform: 'translateX(0)' }], { duration: 260 }); }, 380);
         setTimeout(() => { cards[a].classList.remove('up'); cards[b].classList.remove('up'); lock = false; }, 950);
       }
@@ -54,7 +56,7 @@ export const memory: MiniGame = {
 
     // Новый раунд: карточки закрываются, тасуются и раздаются заново
     function nextRound() {
-      lock = true;
+      lock = true; setTimeout(() => sfx('round'), 300);
       best('memory', round);
       setTimeout(() => {
         cards.forEach(c => c.classList.remove('up', 'ok'));
