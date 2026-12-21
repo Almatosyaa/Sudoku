@@ -129,12 +129,14 @@ export const match3: MiniGame = {
       }
     }
 
-    async function trySwap(i: number, j: number) {
+    // fx, fy — откуда стартует камень i (если его уже подтянули пальцем)
+    async function trySwap(i: number, j: number, fx = 0, fy = 0) {
       busy = true; pick = -1; draw();
       const dx = cells[j].offsetLeft - cells[i].offsetLeft, dy = cells[j].offsetTop - cells[i].offsetTop;
+      const at = (x: number, y: number) => `translate(${x}px,${y}px)`;
       const go = (back = false) => Promise.all([
-        anim(cells[i], back ? [{ transform: 'none' }, { transform: `translate(${dx}px,${dy}px)` }, { transform: 'none' }] : [{ transform: 'none' }, { transform: `translate(${dx}px,${dy}px)` }], { duration: back ? 320 : 180, easing: 'ease-in-out' }),
-        anim(cells[j], back ? [{ transform: 'none' }, { transform: `translate(${-dx}px,${-dy}px)` }, { transform: 'none' }] : [{ transform: 'none' }, { transform: `translate(${-dx}px,${-dy}px)` }], { duration: back ? 320 : 180, easing: 'ease-in-out' })]);
+        anim(cells[i], back ? [{ transform: at(fx, fy) }, { transform: at(dx, dy) }, { transform: 'none' }] : [{ transform: at(fx, fy) }, { transform: at(dx, dy) }], { duration: back ? 320 : 140, easing: 'ease-in-out' }),
+        anim(cells[j], back ? [{ transform: at(-fx, -fy) }, { transform: at(-dx, -dy) }, { transform: 'none' }] : [{ transform: at(-fx, -fy) }, { transform: at(-dx, -dy) }], { duration: back ? 320 : 140, easing: 'ease-in-out' })]);
       [b[i], b[j]] = [b[j], b[i]];
       if (!matches().size) { [b[i], b[j]] = [b[j], b[i]]; sfx('nope'); await go(true); }
       else { await go(); draw(); await resolve(); }
@@ -143,27 +145,56 @@ export const match3: MiniGame = {
 
     const adjacent = (i: number, j: number) => (Math.abs(i - j) === 1 && Math.floor(i / N) === Math.floor(j / N)) || Math.abs(i - j) === N;
 
-    // Нажатие: выбрать камень, затем соседний. Свайп: сразу меняем.
-    let sx = 0, sy = 0, si = -1;
+    // Нажатие: выбрать камень, затем соседний.
+    // Перетаскивание: камень едет за пальцем, сосед навстречу; отпустил дальше трети клетки — обмен.
+    let sx = 0, sy = 0, si = -1, axis: 'x' | 'y' | null = null, nj = -1, off = 0;
+    const pitch = () => (axis === 'x' ? cells[1].offsetLeft - cells[0].offsetLeft : cells[N].offsetTop - cells[0].offsetTop);
+    const place = (c: HTMLElement | undefined, v: number, lift = false) => {
+      if (!c) return;
+      c.style.transform = v || lift ? `translate(${axis === 'x' ? v : 0}px,${axis === 'y' ? v : 0}px)${lift ? ' scale(1.12)' : ''}` : '';
+      c.style.zIndex = lift ? '3' : '';
+    };
     el.addEventListener('pointerdown', e => {
       const t = (e.target as HTMLElement).closest('.st') as HTMLElement | null;
       if (!t || busy || over) return;
-      si = +t.dataset.i!; sx = e.clientX; sy = e.clientY;
+      si = +t.dataset.i!; sx = e.clientX; sy = e.clientY; axis = null; nj = -1; off = 0;
+      el.setPointerCapture?.(e.pointerId);
     });
-    el.addEventListener('pointerup', e => {
+    el.addEventListener('pointermove', e => {
       if (si < 0 || busy || over) return;
-      const dx = e.clientX - sx, dy = e.clientY - sy, i = si; si = -1;
-      if (Math.max(Math.abs(dx), Math.abs(dy)) > 18) {
-        const j = Math.abs(dx) > Math.abs(dy) ? i + Math.sign(dx) : i + Math.sign(dy) * N;
-        if (j >= 0 && j < N * N && adjacent(i, j)) trySwap(i, j);
+      const dx = e.clientX - sx, dy = e.clientY - sy;
+      if (!axis) { if (Math.max(Math.abs(dx), Math.abs(dy)) < 8) return; axis = Math.abs(dx) > Math.abs(dy) ? 'x' : 'y'; pick = -1; draw(); el.classList.add('drag'); }
+      const P = pitch(); let d = axis === 'x' ? dx : dy;
+      const j = d === 0 ? -1 : axis === 'x' ? si + Math.sign(d) : si + Math.sign(d) * N;
+      const ok = j >= 0 && j < N * N && adjacent(si, j);
+      if (nj !== j) { place(cells[nj], 0); nj = ok ? j : -1; }
+      d = ok ? Math.max(-P, Math.min(P, d)) : d * 0.15; // у края поля только чуть пружинит
+      off = d; place(cells[si], d, true); if (nj >= 0) place(cells[nj], -d);
+    });
+    const up = (e: PointerEvent, cancel = false) => {
+      if (si < 0 || busy || over) { si = -1; return; }
+      const i = si; si = -1;
+      if (axis) {
+        const P = pitch(), j = nj, d = off, ax = axis;
+        place(cells[i], 0); place(cells[j], 0); axis = null; nj = -1;
+        setTimeout(() => el.classList.remove('drag'), 200);
+        if (!cancel && j >= 0 && Math.abs(d) > P * 0.35) trySwap(i, j, ax === 'x' ? d : 0, ax === 'y' ? d : 0);
+        else { // вернуть на место
+          const at = (v: number) => `translate(${ax === 'x' ? v : 0}px,${ax === 'y' ? v : 0}px)`;
+          anim(cells[i], [{ transform: at(d) }, { transform: 'none' }], { duration: 160, easing: 'ease-out' });
+          if (j >= 0) anim(cells[j], [{ transform: at(-d) }, { transform: 'none' }], { duration: 160, easing: 'ease-out' });
+        }
         return;
       }
+      if (cancel) return;
       if (pick < 0) pick = i;
       else if (pick === i) pick = -1;
       else if (adjacent(pick, i)) { trySwap(pick, i); return; }
       else pick = i;
       draw();
-    });
+    };
+    el.addEventListener('pointerup', e => up(e));
+    el.addEventListener('pointercancel', e => up(e, true));
 
     function showTime() {
       (root.querySelector('#m3t') as HTMLElement).textContent = String(left);
