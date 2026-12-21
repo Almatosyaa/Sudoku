@@ -40,7 +40,7 @@ export function openGames(games: MiniGame[], onResult: (win: boolean) => void, s
       body.innerHTML = `<div class="mgres"><h4>${summary ? (win ? 'Рекорд!' : 'Игра окончена') : win ? 'Победа!' : 'Не вышло'}</h4><p>${
         summary ? summary : sandbox ? (win ? 'Отлично сыграно.' : 'Попробуй ещё раз.') : win ? 'Подсказка уже на поле.' : 'Попробуй ещё раз или выбери другую игру.'}</p>
         <div class="row">${win && !sandbox ? '<button class="big" id="mgok">К судоку</button>' : again}</div></div>`;
-      sfx(win ? 'win' : 'lose', 1, g.id === 'koi' ? 'koto' : 'bell');
+      sfx(win ? 'gwin' : 'glose', 1, g.id === 'koi' ? 'koto' : 'bell');
       if (win) confetti(body);
       if (win && !sandbox) { onResult(true); $('#mgok').onclick = close; }
       else { $('#mgagain').onclick = () => play(g); $('#mgback').onclick = list; }
