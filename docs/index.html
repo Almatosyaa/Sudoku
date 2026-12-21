@@ -24,12 +24,15 @@ body[data-lvl=master]{--acc:#7d1018;--tint:rgba(240,170,160,.55);--same:rgba(220
 body[data-lvl=menu]{--acc:#4a3a12;--tint:rgba(230,215,160,.55);--same:rgba(190,150,60,.3)}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html,body{min-height:100%}
+/* iOS: приложение с экрана «Домой» запускается короче экрана, если корень в dvh/% — полоса снизу. Лечится 100vh в standalone */
+html{height:100%;height:100dvh}
+@media (display-mode:standalone),(display-mode:fullscreen){html{height:100vh}}
 /* В режиме «экран Домой» iOS может обрезать fixed-слой по краю окна, а фон html всегда рисуется на весь экран.
    Поэтому ткань дублируем фоном html с повтором по вертикали: в нижней полосе продолжается тот же атлас. */
-html{background:#b3a171 url(menu-bg.webp) center top/cover repeat-y}
-html:has(body[data-lvl=medium]){background-color:#d8d29a;background-image:url(bg-medium.webp)}
-html:has(body[data-lvl=hard]){background-color:#7db0cb;background-image:url(bg-hard.webp)}
-html:has(body[data-lvl=master]){background-color:#bb655c;background-image:url(bg-master.webp)}
+html{background:#b6975f url(menu-bg.webp) center top/cover repeat-y}
+html:has(body[data-lvl=medium]){background-color:#d3c98c;background-image:url(bg-medium.webp)}
+html:has(body[data-lvl=hard]){background-color:#69a4c2;background-image:url(bg-hard.webp)}
+html:has(body[data-lvl=master]){background-color:#b25047;background-image:url(bg-master.webp)}
 body{font-variant-numeric:lining-nums;font-synthesis:none;margin:0;color:var(--ink);font:16px/1.4 Gabriela,Georgia,serif;overflow-x:clip;user-select:none;-webkit-user-select:none}
 /* На iOS в режиме «экран Домой» inset:0 не доходит до зоны индикатора, поэтому тянем фон с запасом */
 .fabric{position:fixed;top:calc(-1 * env(safe-area-inset-top));left:0;right:0;height:calc(100lvh + env(safe-area-inset-top) + env(safe-area-inset-bottom) + 60px);z-index:-1;background:#b3a171 url(menu-bg.webp) center/cover;transition:background-image .3s}
