@@ -1,5 +1,5 @@
-// Музыка и звуки. Меню и судоку: джаз-лаунж из файлов snd/jazz-*.mp3 по очереди
-// и эффекты «Арфа» (snd/harp-*.mp3). Мини-игры: пока синтез Web Audio.
+// Музыка и звуки. Музыка — файлы snd/*.mp3: меню и судоку — джаз-лаунж по очереди,
+// у каждой мини-игры свой трек. Эффекты — файлы snd/*.mp3, «Найди пару» — синтез Web Audio.
 // Звук начинается после первого касания (так требует iOS).
 
 export type Track = 'menu' | 'medium' | 'hard' | 'master' | 'match3' | 'koi' | 'memory';
@@ -14,7 +14,6 @@ export const prefs = { music: store.get('music'), sfx: store.get('sfx') };
 let ctx: AudioContext | null = null;
 let bus: GainNode, revIn: GainNode, noiseBuf: AudioBuffer;
 let base: Track = 'menu', over: Track | null = null;
-let cur: { track: Game; gain: GainNode; timer: number } | null = null;
 
 const hz = (m: number) => 440 * Math.pow(2, (m - 69) / 12);
 
@@ -89,102 +88,49 @@ function noise(dst: AudioNode, t: number, f: number, type: BiquadFilterType, dur
   n.start(t, Math.random()); n.stop(t + dur + .05);
 }
 
-// ---------- мелодии ----------
-type Song = { bpm: number; steps: number; play: (d: AudioNode, s: number, t: number, st: number) => void };
-
-const _ = undefined;
+// ---------- музыка (файлы, Open Lo-Fi, CC0) ----------
 type Game = 'match3' | 'koi' | 'memory';
-const SONGS: Record<Game, Song> = {
-  // «Три в ряд»: бодрые колокольчики
-  match3: { bpm: 112, steps: 64, play(d, s, t, st) {
-    const bar = s >> 4, b = s % 16, T = t + (b % 2 ? st * .12 : 0);
-    const root = [48, 53, 45, 50][bar];
-    if (b === 0 || b === 8) bell(d, root, T, .1, .9);
-    if (b === 0 || b === 6 || b === 8 || b === 14) kick(d, T, .28);
-    if (b === 4 || b === 12) noise(d, T, 2200, 'bandpass', .12, .1, .15);
-    if (b % 2 === 0) noise(d, T, 9000, 'highpass', .03, .03);
-    const arp = [0, 7, 12, 16, 12, 7, 4, 7];
-    if (b % 2 === 0) bell(d, root + 24 + arp[(b >> 1) % 8], T, .05, .5);
-    const mel = [[84, _, _, 83, _, 79, _, _, 81, _, 79, _, 76, _, _, _], [77, _, 79, _, 81, _, _, 84, _, _, 81, _, 79, _, _, _],
-      [76, _, _, 77, _, 79, _, _, 84, _, 83, _, 81, _, _, _], [79, _, 77, _, 76, _, 74, _, 72, _, _, _, _, _, _, _]][bar];
-    if (mel[b]) bell(d, mel[b]!, T, .09, .8);
-  } },
-  // «Поймай карпа»: кото, флейта, лад мияко-буси
-  koi: { bpm: 66, steps: 64, play(d, s, t, st) {
-    const sc = [50, 51, 55, 57, 58, 62, 63, 67, 69, 70, 74];
-    const bar = s >> 4, b = s % 16;
-    if (s === 0 || s === 32) { drone(d, 38, t, st * 32, .06); drone(d, 45, t, st * 32, .035); }
-    const k = [[5, _, _, 7, _, 8, _, _, 7, _, 6, _, 5, _, _, _], [4, _, _, _, 5, _, 3, _, 2, _, _, _, 3, _, _, _],
-      [5, _, 7, _, 9, _, _, 8, _, 7, _, _, 6, _, 5, _], [3, _, _, 2, _, _, 1, _, _, _, 0, _, _, _, _, _]];
-    const n = k[bar][b]; if (n !== undefined) koto(d, sc[n], t, b % 4 ? .15 : .2);
-    if (b === 0 && bar % 2 === 0) koto(d, sc[0] - 12, t, .18);
-    const fl: Record<number, [number, number]> = { 32: [74, 6], 40: [70, 3], 44: [69, 4], 52: [67, 4], 56: [69, 6] };
-    if (fl[s]) flute(d, fl[s][0], t, st * fl[s][1], .08);
-    if (b === 0 && bar % 2 === 0) noise(d, t, 400, 'lowpass', .25, .1, .4);
-  } },
-  // «Найди пару»: тихая шкатулка на 4/4
-  memory: { bpm: 84, steps: 64, play(d, s, t) {
-    const bar = s >> 4, b = s % 16;
-    const ch = [[48, 55, 64], [45, 52, 60], [41, 48, 57], [43, 50, 59]][bar];
-    if (b === 0) bell(d, ch[0] + 12, t, .1, 2);
-    if (b % 4 === 2) bell(d, ch[1 + ((b >> 2) % 2)] + 12, t, .04, .8);
-    const mel = [[76, _, _, _, 79, _, _, _, 77, _, 76, _, 74, _, _, _], [72, _, _, _, 76, _, _, _, 74, _, _, _, _, _, _, _],
-      [72, _, _, _, 77, _, _, _, 76, _, 74, _, 72, _, _, _], [71, _, _, _, 74, _, _, _, 79, _, _, _, _, _, _, _]][bar];
-    if (mel[b]) bell(d, mel[b]! + 12, t, .1, 1.5);
-  } },
-};
-
-// ---------- проигрывание ----------
-const VOL = .5;
-const isGame = (t: Track): t is Game => t in SONGS;
+const isGame = (t: Track): t is Game => t === 'match3' || t === 'koi' || t === 'memory';
 function want(): Track { return over || base; }
-
-// Джаз-лаунж: один <audio> через Web Audio (для плавной громкости), треки по кругу
-const JAZZ = 4, JVOL = .6;
-let jz: { el: HTMLAudioElement; g: GainNode } | null = null;
-let ji = Math.floor(Math.random() * JAZZ);
-function jazzEl() {
-  if (jz || !ctx) return jz;
-  const el = new Audio(); el.preload = 'auto';
-  el.src = `snd/jazz-${ji + 1}.mp3`;
-  el.addEventListener('ended', () => { ji = (ji + 1) % JAZZ; el.src = `snd/jazz-${ji + 1}.mp3`; el.play().catch(() => {}); });
-  const g = ctx.createGain(); g.gain.value = 0;
-  ctx.createMediaElementSource(el).connect(g).connect(bus);
-  return (jz = { el, g });
+// Плейлист: треки по кругу и громкость. Меню и все уровни судоку — один общий джаз-лаунж.
+type List = 'jazz' | Game;
+const LISTS: Record<List, { files: string[]; vol: number }> = {
+  jazz: { files: ['jazz-1', 'jazz-2', 'jazz-3', 'jazz-4'], vol: .6 },
+  match3: { files: ['m3-music'], vol: .35 },   // «Кассета в подвале», потише
+  koi: { files: ['koi-music'], vol: .3 },      // «Луна сквозь бамбук», 30%
+  memory: { files: ['mem-music'], vol: .25 },  // «Блинчики на солнце», 25%
+};
+const players: Partial<Record<List, { el: HTMLAudioElement; g: GainNode; i: number }>> = {};
+function player(l: List) {
+  if (players[l] || !ctx) return players[l];
+  const L = LISTS[l], el = new Audio(); el.preload = 'auto';
+  const p = { el, g: ctx.createGain(), i: l === 'jazz' ? Math.floor(Math.random() * L.files.length) : 0 };
+  el.src = `snd/${L.files[p.i]}.mp3`;
+  el.addEventListener('ended', () => {
+    p.i = (p.i + 1) % L.files.length; el.src = `snd/${L.files[p.i]}.mp3`; el.play().catch(() => {});
+  });
+  p.g.gain.value = 0;
+  ctx.createMediaElementSource(el).connect(p.g).connect(bus);
+  return (players[l] = p);
 }
-function jazz(on: boolean) {
-  const j = on ? jazzEl() : jz; if (!j || !ctx) return;
+function fade(l: List, on: boolean) {
+  const p = on ? player(l) : players[l]; if (!p || !ctx) return;
   const now = ctx.currentTime;
-  j.g.gain.cancelScheduledValues(now); j.g.gain.setValueAtTime(j.g.gain.value, now);
+  p.g.gain.cancelScheduledValues(now); p.g.gain.setValueAtTime(p.g.gain.value, now);
   if (on) {
-    j.g.gain.linearRampToValueAtTime(JVOL, now + 1.5);
-    if (j.el.paused) j.el.play().catch(() => {});
-  } else if (!j.el.paused) {
-    j.g.gain.setTargetAtTime(0, now, .25);
-    setTimeout(() => { if (j.g.gain.value < .05) j.el.pause(); }, 1500);
+    p.g.gain.linearRampToValueAtTime(LISTS[l].vol, now + 1.2);
+    if (p.el.paused) p.el.play().catch(() => {});
+  } else if (!p.el.paused) {
+    p.g.gain.setTargetAtTime(0, now, .25);
+    setTimeout(() => { if (p.g.gain.value < .05) p.el.pause(); }, 1500);
+    if (l !== 'jazz') setTimeout(() => { if (p.el.paused) p.el.currentTime = 0; }, 1600); // мини-игра каждый раз с начала
   }
 }
-
+const active = (): List | null => { const w = want(); return prefs.music ? (isGame(w) ? w : 'jazz') : null; };
 function sync() {
   if (!ctx || ctx.state !== 'running') return;
-  const w = want(), tr = prefs.music && isGame(w) ? w : null;
-  jazz(prefs.music && !isGame(w));
-  if (cur && cur.track === tr) return;
-  if (cur) { // плавно гасим старую мелодию
-    const old = cur; clearInterval(old.timer);
-    old.gain.gain.cancelScheduledValues(ctx.currentTime);
-    old.gain.gain.setTargetAtTime(0, ctx.currentTime, .25);
-    setTimeout(() => old.gain.disconnect(), 2500);
-    cur = null;
-  }
-  if (!tr) return;
-  const c = ctx, g = c.createGain(); g.connect(bus);
-  g.gain.setValueAtTime(0, c.currentTime); g.gain.linearRampToValueAtTime(VOL, c.currentTime + 1.2);
-  const S = SONGS[tr], st = 60 / S.bpm / 4;
-  let step = 0, next = c.currentTime + .1;
-  const tick = () => { while (next < c.currentTime + .3) { S.play(g, step, next, st); next += st; step = (step + 1) % S.steps; } };
-  tick();
-  cur = { track: tr, gain: g, timer: window.setInterval(tick, 80) };
+  const a = active();
+  (Object.keys(LISTS) as List[]).forEach(l => fade(l, l === a));
 }
 
 /** Фоновая музыка экрана */
@@ -205,29 +151,39 @@ export function muteAll() {
 
 function unlock() {
   init(); if (!ctx) return;
-  loadHarp();
+  loadFx();
   // play() у <audio> на iOS разрешён только прямо в обработчике касания
-  if (prefs.music && !isGame(want())) { const j = jazzEl(); if (j?.el.paused) j.el.play().catch(() => {}); }
+  const a = active(); if (a) { const p = player(a); if (p?.el.paused) p.el.play().catch(() => {}); }
   if (ctx.state !== 'running') ctx.resume().then(sync, () => {}); else sync();
 }
 for (const ev of ['pointerdown', 'touchend', 'click']) document.addEventListener(ev, unlock, true);
 document.addEventListener('visibilitychange', () => {
   if (!ctx) return;
-  if (document.hidden) { ctx.suspend(); jz?.el.pause(); } else ctx.resume().then(sync, () => {});
+  if (document.hidden) { ctx.suspend(); Object.values(players).forEach(p => p!.el.pause()); } else ctx.resume().then(sync, () => {});
 });
 
 // ---------- эффекты ----------
-// «Арфа» для меню и судоку: записи арфы и колокольчиков (VCSL, CC0)
-const HARP = ['tap', 'note', 'mistake', 'hint', 'win', 'lose', 'click'] as const;
-type Harp = typeof HARP[number];
-const harp: Partial<Record<Harp, AudioBuffer>> = {};
-const HVOL: Record<Harp, number> = { tap: .55, note: .5, mistake: .7, hint: .6, win: .7, lose: .7, click: .4 };
-let harpLoading = false;
-function loadHarp() {
-  if (harpLoading || !ctx) return; harpLoading = true;
+// Эффекты из файлов (записи VCSL, CC0): «Арфа» в меню и судоку, «Калимба» в «Три в ряд»,
+// «Капли и колокольчики» в «Поймай карпа». «Найди пару» — синтез ниже.
+const FILES: Record<string, number> = { // файл → громкость
+  'harp-tap': .55, 'harp-note': .5, 'harp-mistake': .7, 'harp-hint': .6, 'harp-win': .7, 'harp-lose': .7, 'harp-click': .4,
+  'm3-match1': .6, 'm3-match2': .6, 'm3-match3': .6, 'm3-match4': .6, 'm3-nope': .6, 'm3-win': .6, 'm3-lose': .6,
+  'koi-catch0': 1, 'koi-catch1': 1, 'koi-catch2': 1, 'koi-catch3': 1, 'koi-catch4': 1, 'koi-dark': 1, 'koi-win': 1, 'koi-lose': 1,
+};
+const bufs: Record<string, AudioBuffer> = {};
+let fxLoading = false;
+function loadFx() {
+  if (fxLoading || !ctx) return; fxLoading = true;
   const c = ctx;
-  HARP.forEach(k => fetch(`snd/harp-${k}.mp3`).then(r => r.arrayBuffer())
-    .then(b => new Promise<AudioBuffer>((ok, no) => c.decodeAudioData(b, ok, no))).then(buf => { harp[k] = buf; }, () => {}));
+  Object.keys(FILES).forEach(k => fetch(`snd/${k}.mp3`).then(r => r.arrayBuffer())
+    .then(b => new Promise<AudioBuffer>((ok, no) => c.decodeAudioData(b, ok, no))).then(buf => { bufs[k] = buf; }, () => {}));
+}
+function fileFor(name: Sfx, n: number): string | null {
+  const g = over;
+  if (g === 'match3') return ({ match: `m3-match${Math.max(1, Math.min(n, 4))}`, nope: 'm3-nope', gwin: 'm3-win', glose: 'm3-lose' } as Record<string, string>)[name] || null;
+  if (g === 'koi') return ({ catch: `koi-catch${n % 5}`, dark: 'koi-dark', gwin: 'koi-win', glose: 'koi-lose' } as Record<string, string>)[name] || null;
+  if (g === 'memory') return null;
+  return ['tap', 'note', 'mistake', 'hint', 'win', 'lose', 'click'].includes(name) ? 'harp-' + name : null;
 }
 
 let fx: GainNode | null = null;
@@ -236,10 +192,10 @@ export function sfx(name: Sfx, n = 1, timbre: 'bell' | 'koto' = 'bell') {
   init(); if (!ctx || ctx.state !== 'running') return;
   if (!fx) { fx = ctx.createGain(); fx.gain.value = .9; fx.connect(bus); }
   const d = fx, t = ctx.currentTime + .01;
-  const hb = harp[name as Harp];
-  if (hb) {
+  const f = fileFor(name, n), fb = f && bufs[f];
+  if (fb) {
     const src = ctx.createBufferSource(), g = ctx.createGain();
-    src.buffer = hb; g.gain.value = HVOL[name as Harp]; src.connect(g).connect(d); src.start(t); return;
+    src.buffer = fb; g.gain.value = FILES[f!]; src.connect(g).connect(d); src.start(t); return;
   }
   if (name === 'gwin') name = 'win'; if (name === 'glose') name = 'lose';
   const tone = (m: number, at: number, v = 1, dec = 1) => timbre === 'koto' ? koto(d, m, at, .2 * v) : bell(d, m, at, .14 * v, dec);
