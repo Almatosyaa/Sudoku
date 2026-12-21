@@ -12,10 +12,10 @@ export const match3: MiniGame = {
   id: 'match3',
   name: 'Три в ряд',
   rules: `Меняй соседние звёздочки местами и собирай 3 и больше одного цвета. Набери ${GOAL} очков за ${TIME} секунд.`,
-  endlessRules: 'На старте 30 секунд, каждое совпадение добавляет время, цепочки ещё больше. Бей свой рекорд очков.',
+  endlessRules: 'На старте 30 секунд, каждое совпадение добавляет время, цепочки ещё больше. Но с каждым ходом бонус всё меньше. Бей свой рекорд очков.',
   start(root, done, endless = false) {
     let b: number[] = [];
-    let score = 0, left = endless ? E_START : TIME, busy = false, over = false, pick = -1;
+    let made = 0, score = 0, left = endless ? E_START : TIME, busy = false, over = false, pick = -1;
     const rnd = () => Math.floor(Math.random() * KINDS);
 
     // Поле без готовых совпадений на старте
@@ -94,7 +94,8 @@ export const match3: MiniGame = {
         sfx('match', combo);
         pop([...m][Math.floor(m.size / 2)], combo > 1 ? `+${gain} ×${combo}` : `+${gain}`);
         if (endless && !over) {
-          const add = 2 + (combo - 1);
+          // Бонус за совпадение тает с каждым ходом: игра постепенно становится сложнее
+          const add = (2 + (combo - 1)) * Math.max(0.2, Math.pow(0.97, made++));
           left = Math.min(E_MAX, left + add); showTime();
           const t = root.querySelector('#m3t') as HTMLElement;
           t.animate([{ transform: 'scale(1.5)', color: '#3e8f2a' }, { transform: 'scale(1)' }], { duration: 450, easing: 'ease-out' });
@@ -197,7 +198,7 @@ export const match3: MiniGame = {
     el.addEventListener('pointercancel', e => up(e, true));
 
     function showTime() {
-      (root.querySelector('#m3t') as HTMLElement).textContent = String(left);
+      (root.querySelector('#m3t') as HTMLElement).textContent = String(Math.ceil(left));
       if (endless) (root.querySelector('#m3p') as HTMLElement).style.width = left / E_MAX * 100 + '%';
     }
     const timer = setInterval(() => {

@@ -19,6 +19,8 @@ export const koi: MiniGame = {
     let score = 0, left = TIME, over = false, raf = 0, lives = 3;
     // Сложность в бесконечном режиме растёт каждые 5 пойманных
     const lvl = () => (endless ? Math.floor(score / 5) : 0);
+    // В бесконечном режиме все карпы заметно ускоряются с каждым уровнем, до ×3.5
+    const fast = () => Math.min(3.5, 1 + lvl() * 0.25);
     type F = { el: HTMLElement; x: number; y: number; a: number; to: number; v: number; gold: boolean; turn: number };
     const fish: F[] = [];
     const W = () => pond.clientWidth, H = () => pond.clientHeight;
@@ -26,13 +28,13 @@ export const koi: MiniGame = {
     const spawn = (f?: F) => {
       // Золотых всегда не меньше трёх, чтобы было кого ловить
       const golds = fish.filter(q => q.gold && q !== f).length;
-      const gold = endless ? golds < 2 || Math.random() > Math.min(0.65, 0.3 + lvl() * 0.07) : golds < 3 || Math.random() < 0.6;
+      const gold = endless ? golds < 2 || Math.random() > Math.min(0.75, 0.3 + lvl() * 0.1) : golds < 3 || Math.random() < 0.6;
       const el = f?.el || document.createElement('button');
       el.className = 'koi ' + (gold ? 'gold' : 'dark');
       el.innerHTML = '<i class="spr"></i>'; haptic(el);
       el.setAttribute('aria-label', gold ? 'Золотой карп' : 'Чёрный карп');
       const a0 = Math.random() * Math.PI * 2;
-      const n: F = { el, x: Math.random() * (W() - SZ), y: Math.random() * (H() - SZ), a: a0, to: a0, v: (0.6 + Math.random() * 0.9) * (1 + lvl() * 0.12), gold, turn: 0 };
+      const n: F = { el, x: Math.random() * (W() - SZ), y: Math.random() * (H() - SZ), a: a0, to: a0, v: 0.6 + Math.random() * 0.9, gold, turn: 0 };
       el.style.setProperty('--d', (0.5 + Math.random() * 0.4).toFixed(2) + 's');
       el.animate([{ opacity: 0, filter: 'blur(3px)' }, { opacity: 1, filter: 'blur(0)' }], { duration: 600, easing: 'ease-out' });
       if (!f) { pond.appendChild(el); fish.push(n); } else Object.assign(f, n);
@@ -52,7 +54,7 @@ export const koi: MiniGame = {
           pond.animate([{ transform: 'translateX(0)' }, { transform: 'translateX(-6px)' }, { transform: 'translateX(6px)' }, { transform: 'translateX(0)' }], { duration: 250 });
         }
         // Добавляем рыб по мере роста сложности, до 9
-        if (f.gold && score % 10 === 0 && fish.length < 9) spawn();
+        if (f.gold && score % 8 === 0 && fish.length < 10) spawn();
       } else score = Math.max(0, score + (f.gold ? 1 : -1));
       if (f.gold) sfx('catch', score); else sfx('dark');
       el.classList.add(f.gold ? 'caught' : 'bad');
@@ -73,7 +75,7 @@ export const koi: MiniGame = {
       for (const f of fish) {
         if (--f.turn <= 0) { f.to = f.a + (Math.random() - 0.5) * 1.6; f.turn = 50 + Math.random() * 80; }
         f.a += (f.to - f.a) * 0.03; // плавный поворот
-        f.x += Math.cos(f.a) * f.v * 1.6; f.y += Math.sin(f.a) * f.v * 1.6;
+        const sp = f.v * 1.6 * fast(); f.x += Math.cos(f.a) * sp; f.y += Math.sin(f.a) * sp;
         if (f.x < 0 || f.x > W() - SZ) { f.a = f.to = Math.PI - f.a; f.x = Math.max(0, Math.min(W() - SZ, f.x)); }
         if (f.y < 0 || f.y > H() - SZ) { f.a = f.to = -f.a; f.y = Math.max(0, Math.min(H() - SZ, f.y)); }
         f.el.style.transform = `translate(${f.x}px,${f.y}px) rotate(${f.a + Math.PI / 2}rad)`; // спрайт нарисован головой вверх
