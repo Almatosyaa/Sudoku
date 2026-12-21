@@ -1,5 +1,5 @@
 // Офлайн-режим: сначала отдаём из кэша, в фоне обновляем.
-const CACHE = 'sudoku-v20261221152435';
+const CACHE = 'sudoku-v20261221152607';
 const CORE = ['./', 'index.html', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png', 'menu-bg.webp', 'title.png', 'pearl.svg', 'heart.webp', 'heart-lost.webp', 'koi-gold.webp', 'koi-dark.webp', 'food-0.webp', 'food-1.webp', 'food-2.webp', 'food-3.webp', 'food-4.webp', 'food-5.webp', 'food-6.webp', 'food-7.webp', 'star-0.webp', 'star-1.webp', 'star-2.webp', 'star-3.webp', 'star-4.webp', 'bg-medium.webp', 'bg-hard.webp', 'bg-master.webp', 'snd/harp-click.mp3', 'snd/harp-hint.mp3', 'snd/harp-lose.mp3', 'snd/harp-mistake.mp3', 'snd/harp-note.mp3', 'snd/harp-tap.mp3', 'snd/harp-win.mp3', 'snd/koi-catch0.mp3', 'snd/koi-catch1.mp3', 'snd/koi-catch2.mp3', 'snd/koi-catch3.mp3', 'snd/koi-catch4.mp3', 'snd/koi-dark.mp3', 'snd/koi-lose.mp3', 'snd/koi-win.mp3', 'snd/m3-lose.mp3', 'snd/m3-match1.mp3', 'snd/m3-match2.mp3', 'snd/m3-match3.mp3', 'snd/m3-match4.mp3', 'snd/m3-nope.mp3', 'snd/m3-win.mp3'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(CORE)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => {

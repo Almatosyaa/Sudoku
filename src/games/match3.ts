@@ -88,9 +88,10 @@ export const match3: MiniGame = {
         score += gain;
         // Исчезновение: вспышка и сжатие
         await Promise.all([...m].map(i => anim(cells[i], [
-          { transform: 'scale(1)', filter: 'brightness(1)' },
-          { transform: 'scale(1.25)', filter: 'brightness(1.8)', offset: 0.4 },
-          { transform: 'scale(0)', filter: 'brightness(2)', opacity: 0 }], { duration: 280, easing: 'ease-in', fill: 'forwards' })));
+          // Без filter: в Safari на iPhone анимированный filter иногда «залипает», и звёздочка остаётся выцветшей
+          { transform: 'scale(1)', opacity: 1 },
+          { transform: 'scale(1.3)', opacity: 1, offset: 0.4 },
+          { transform: 'scale(0)', opacity: 0 }], { duration: 280, easing: 'ease-in', fill: 'forwards' })));
         sfx('match', combo);
         pop([...m][Math.floor(m.size / 2)], combo > 1 ? `+${gain} ×${combo}` : `+${gain}`);
         if (endless && !over) {
