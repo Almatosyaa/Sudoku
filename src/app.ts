@@ -1,5 +1,5 @@
 import { haptic } from './haptic';
-import { music, sfx, toggle, prefs, muteAll } from './audio';
+import { music, sfx, toggle, prefs, muteAll, setVolume } from './audio';
 import { candidates, hint, ROW, COL, BOX, PEERS, Difficulty, Grid } from './sudoku';
 import { GAMES, openGames } from './games';
 import { currentPack, packStart, packEnd, packPuzzle, PACK_SIZE } from './packs';
@@ -289,13 +289,25 @@ function afterMove() {
   const ICON_ON = '<svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg>';
   const ICON_OFF = '<svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M17 9.5l5 5M22 9.5l-5 5"/></svg>';
   const snd = () => {
-    $('#mmusic').classList.toggle('off', !prefs.music); $('#msfx').classList.toggle('off', !prefs.sfx);
+    for (const [b, r, k] of [['#smusic', '#smvol', 'music'], ['#ssfx', '#ssvol', 'sfx']] as const) {
+      const v = prefs[k], el = $(b);
+      el.classList.toggle('off', !v); el.innerHTML = v ? ICON_ON : ICON_OFF;
+      el.setAttribute('aria-label', (k === 'music' ? 'Музыка: ' : 'Звуки: ') + (v ? 'вкл' : 'выкл'));
+      ($(r) as HTMLInputElement).disabled = !v;
+      ($(r) as HTMLInputElement).value = String(Math.round((k === 'music' ? prefs.musicVol : prefs.sfxVol) * 100));
+    }
     const on = prefs.music || prefs.sfx;
     document.querySelectorAll<HTMLElement>('.mute').forEach(b => { b.innerHTML = on ? ICON_ON : ICON_OFF; b.setAttribute('aria-label', on ? 'Выключить звук' : 'Включить звук'); });
   };
   document.querySelectorAll<HTMLElement>('.mute').forEach(b => b.addEventListener('click', () => { muteAll(); snd(); }));
-  on('#mmusic', () => { toggle('music'); snd(); });
-  on('#msfx', () => { toggle('sfx'); snd(); });
+  on('#smusic', () => { toggle('music'); snd(); });
+  on('#ssfx', () => { toggle('sfx'); snd(); if (prefs.sfx) sfx('tap'); });
+  on('#mset', () => { snd(); $('#set').hidden = false; });
+  on('#sdone', () => { $('#set').hidden = true; });
+  on('#set', e => { if (e.target === $('#set')) $('#set').hidden = true; });
+  $('#smvol').addEventListener('input', e => setVolume('music', +(e.target as HTMLInputElement).value / 100));
+  $('#ssvol').addEventListener('input', e => setVolume('sfx', +(e.target as HTMLInputElement).value / 100));
+  $('#ssvol').addEventListener('change', () => sfx('tap'));
   snd();
   on('#tocurrent', () => { viewPack = currentPack(); show('home'); });
   on('#archback', () => show(archFrom));

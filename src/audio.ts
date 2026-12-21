@@ -9,7 +9,9 @@ const store = {
   get: (k: string) => localStorage.getItem('sudoku2.' + k) !== '0',
   set: (k: string, v: boolean) => localStorage.setItem('sudoku2.' + k, v ? '1' : '0'),
 };
-export const prefs = { music: store.get('music'), sfx: store.get('sfx') };
+const vol = (k: string) => { const v = parseFloat(localStorage.getItem('sudoku2.' + k) ?? ''); return isFinite(v) ? Math.min(1, Math.max(0, v)) : 1; };
+export const prefs = { music: store.get('music'), sfx: store.get('sfx'), musicVol: vol('mvol'), sfxVol: vol('svol') };
+let mbus: GainNode; // общая громкость музыки (ползунок в настройках)
 
 let ctx: AudioContext | null = null;
 let bus: GainNode, revIn: GainNode, noiseBuf: AudioBuffer;
@@ -25,6 +27,7 @@ function init() {
   const comp = ctx.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 3;
   comp.connect(ctx.destination);
   bus = ctx.createGain(); bus.connect(comp);
+  mbus = ctx.createGain(); mbus.gain.value = prefs.musicVol; mbus.connect(bus);
   noiseBuf = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
   const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
   const ir = ctx.createBuffer(2, ctx.sampleRate * 2, ctx.sampleRate);
@@ -110,7 +113,7 @@ function player(l: List) {
     p.i = (p.i + 1) % L.files.length; el.src = `snd/${L.files[p.i]}.mp3`; el.play().catch(() => {});
   });
   p.g.gain.value = 0;
-  ctx.createMediaElementSource(el).connect(p.g).connect(bus);
+  ctx.createMediaElementSource(el).connect(p.g).connect(mbus);
   return (players[l] = p);
 }
 function fade(l: List, on: boolean) {
@@ -137,6 +140,13 @@ function sync() {
 export function music(t: Track) { base = t; sync(); }
 /** Мелодия мини-игры поверх экрана; null — вернуть мелодию экрана */
 export function gameMusic(t: Track | null) { over = t; sync(); }
+
+/** Громкость 0..1 из настроек (через Web Audio: на iPhone у <audio> громкость не меняется) */
+export function setVolume(k: 'music' | 'sfx', v: number) {
+  v = Math.min(1, Math.max(0, v));
+  if (k === 'music') { prefs.musicVol = v; localStorage.setItem('sudoku2.mvol', String(v)); if (ctx && mbus) mbus.gain.setTargetAtTime(v, ctx.currentTime, .05); }
+  else { prefs.sfxVol = v; localStorage.setItem('sudoku2.svol', String(v)); if (ctx && fx) fx.gain.setTargetAtTime(.9 * v, ctx.currentTime, .02); }
+}
 
 export function toggle(k: 'music' | 'sfx') {
   prefs[k] = !prefs[k]; store.set(k, prefs[k]); unlock(); sync(); return prefs[k];
@@ -190,7 +200,7 @@ let fx: GainNode | null = null;
 export function sfx(name: Sfx, n = 1, timbre: 'bell' | 'koto' = 'bell') {
   if (!prefs.sfx) return;
   init(); if (!ctx || ctx.state !== 'running') return;
-  if (!fx) { fx = ctx.createGain(); fx.gain.value = .9; fx.connect(bus); }
+  if (!fx) { fx = ctx.createGain(); fx.gain.value = .9 * prefs.sfxVol; fx.connect(bus); }
   const d = fx, t = ctx.currentTime + .01;
   const f = fileFor(name, n), fb = f && bufs[f];
   if (fb) {
