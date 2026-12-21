@@ -179,6 +179,22 @@ body[data-lvl=menu] .fabric{background-image:url(bg-medium.webp)}
 .msnd{display:flex;gap:10px;justify-content:center}.msnd button{font:inherit;font-size:16px;color:var(--ink);padding:8px 16px;border:1.5px solid var(--ink);border-radius:999px;background:var(--paper2);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}.msnd button.off{opacity:.55;text-decoration:line-through}
 .hbtn.mute{width:42px;padding:0;display:grid;place-items:center;flex:none}.mute svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .m3.drag .st{transition:none}
+/* Статистика */
+#statbody{display:grid;gap:12px}
+.scard{background:var(--paper);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border-radius:20px;padding:16px 18px}
+.sbig{display:flex;align-items:baseline;gap:10px;justify-content:center}.sbig b{font:italic 700 64px/1 Gabriela,Georgia,serif;color:var(--acc)}.sbig span{font-size:20px}
+.sweek{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin:14px 0 6px;text-align:center;font-size:13px;color:var(--mute)}
+.sweek span{display:grid;justify-items:center;gap:4px}.sweek i{width:30px;height:30px;border-radius:50%;border:1.5px solid rgba(21,17,14,.25);background:center/80% no-repeat}
+.sweek .on i{background-image:url(heart.webp);border-color:transparent}.sweek .today{color:var(--ink);font-weight:700}
+.ssub{margin:8px 0 0;text-align:center;font-size:14px;color:var(--mute)}
+.sgrid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.stile{background:var(--paper);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border-radius:18px;padding:14px;text-align:center;display:grid;gap:2px}
+.stile b{white-space:nowrap;font:700 clamp(22px,7vw,30px)/1.1 Gabriela,Georgia,serif;color:var(--acc)}.stile small{font-size:13px;color:var(--mute)}
+.shead{font:italic 700 24px Gabriela,Georgia,serif;margin:10px 4px 0;color:var(--ink)}
+.slvl{border-left:8px solid var(--c)}.slvl>b{font:700 21px Gabriela,Georgia,serif;color:var(--c)}
+.slvl[data-l=medium]{--c:#3e5d0c}.slvl[data-l=hard]{--c:#123a91}.slvl[data-l=master]{--c:#7d1018}
+.sline{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:6px;text-align:center;font-size:13px;color:var(--mute)}
+.sline span{display:grid;gap:2px}.sline b{font:700 22px Gabriela,Georgia,serif;color:var(--ink)}
 </style>
 </head>
 <body data-lvl="menu">
@@ -190,6 +206,7 @@ body[data-lvl=menu] .fabric{background-image:url(bg-medium.webp)}
   <button class="mbtn" id="mcont" hidden>Продолжить</button>
   <button class="mbtn" id="march" hidden>Архив</button>
   <button class="mbtn" id="mgames">Мини-игры</button>
+  <button class="mbtn" id="mstat">Статистика</button>
   <button class="mbtn" id="mset">Настройки</button>
   <p class="mpack" id="mpack"></p>
  </nav>
@@ -209,6 +226,10 @@ body[data-lvl=menu] .fabric{background-image:url(bg-medium.webp)}
 <section id="archive" hidden>
  <header><div class="in"><h1>Архив</h1><button id="archback" class="hbtn">Назад</button></div></header>
  <main><div id="packs"></div></main>
+</section>
+<section id="stats" hidden>
+ <header><div class="in"><h1>Статистика</h1><button id="statback" class="hbtn">Меню</button></div></header>
+ <main><div id="statbody"></div></main>
 </section>
 <section id="play" hidden>
  <header><div class="in"><h1 id="lvlname">SUDOKU</h1><button class="hbtn mute" aria-label="Звук"></button><button id="back" class="hbtn">Меню</button></div></header>

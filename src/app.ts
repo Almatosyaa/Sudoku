@@ -1,4 +1,5 @@
 import { haptic } from './haptic';
+import { initStats, recordGame, statsHtml } from './stats';
 import { music, sfx, toggle, prefs, muteAll, setVolume } from './audio';
 import { candidates, hint, ROW, COL, BOX, PEERS, Difficulty, Grid } from './sudoku';
 import { GAMES, openGames } from './games';
@@ -27,6 +28,7 @@ const store = {
 
 let game: Game | null = store.get<Game | null>('sudoku2.game', null);
 const progress: Record<string, Result> = store.get('sudoku2.progress', {});
+initStats(progress);
 let level: Difficulty = store.get<Difficulty>('sudoku2.level', 'medium');
 let viewPack = currentPack();
 let sel = -1, notesMode = false;
@@ -42,9 +44,9 @@ const save = () => store.set('sudoku2.game', game);
 
 // ---------- Экраны ----------
 
-type Screen = 'menu' | 'home' | 'archive' | 'play';
+type Screen = 'menu' | 'home' | 'archive' | 'play' | 'stats';
 function show(id: Screen) {
-  for (const s of ['menu', 'home', 'archive', 'play']) $('#' + s).hidden = s !== id;
+  for (const s of ['menu', 'home', 'archive', 'play', 'stats']) $('#' + s).hidden = s !== id;
   clearInterval(tick);
   if (id === 'play') tick = window.setInterval(() => {
     if (!game || game.done || document.hidden || !$('#mg').hidden) return;
@@ -56,6 +58,7 @@ function show(id: Screen) {
   if (id === 'menu') renderMenu();
   if (id === 'home') renderHome();
   if (id === 'archive') renderArchive();
+  if (id === 'stats') $('#statbody').innerHTML = statsHtml(LEVELS);
   window.scrollTo(0, 0);
 }
 
@@ -115,6 +118,7 @@ function openPuzzle(n: number, d: Difficulty, k: number, restart = false) {
 
 function record(won: boolean) {
   const g = game!, prev = progress[g.key];
+  recordGame(g.difficulty, won, g.time, !g.mistakes && !g.hints);
   if (won) { if (!prev || prev.s !== 'won' || g.time < prev.t) progress[g.key] = { s: 'won', t: g.time }; }
   else if (!prev) progress[g.key] = { s: 'lost', t: g.time };
   store.set('sudoku2.progress', progress);
@@ -285,6 +289,8 @@ function afterMove() {
   on('#mcont', () => $('#continue').click());
   on('#march', () => { archFrom = 'menu'; show('archive'); });
   on('#tomenu', () => show('menu'));
+  on('#mstat', () => show('stats'));
+  on('#statback', () => show('menu'));
   on('#mgames', () => openGames(GAMES, () => {}, true));
   const ICON_ON = '<svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg>';
   const ICON_OFF = '<svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M17 9.5l5 5M22 9.5l-5 5"/></svg>';
