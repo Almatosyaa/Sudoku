@@ -34,6 +34,7 @@ let viewPack = currentPack();
 let sel = -1, notesMode = false;
 let tick: number | undefined;
 let archFrom: 'menu' | 'home' = 'menu';
+let issuesTab = false; // вкладка «Выпуски» на экране уровней
 let shownMistakes = '';
 
 const fmt = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
@@ -85,8 +86,10 @@ function renderHome() {
 
   $('#tabs').innerHTML = LEVELS.map(l => {
     const won = [...Array(PACK_SIZE)].filter((_, k) => progress[keyOf(viewPack, l.id, k)]?.s === 'won').length;
-    return `<button role="tab" aria-selected="${l.id === level}" data-d="${l.id}">${l.name}<small>${won}/${PACK_SIZE}</small></button>`;
-  }).join('');
+    return `<button role="tab" aria-selected="${!issuesTab && l.id === level}" data-d="${l.id}">${l.name}<small>${won}/${PACK_SIZE}</small></button>`;
+  }).join('') + `<button role="tab" aria-selected="${issuesTab}" data-d="issues">Выпуски<small>${daysLeft()}</small></button>`;
+  $('#tiles').classList.toggle('issues', issuesTab);
+  if (issuesTab) { $('#tiles').innerHTML = issuesHtml(); return; }
   $('#tiles').innerHTML = [...Array(PACK_SIZE)].map((_, k) => {
     const key = keyOf(viewPack, level, k), r = progress[key];
     const playing = game && !game.done && game.key === key;
@@ -94,6 +97,41 @@ function renderHome() {
     const sub = r?.s === 'won' ? fmt(r.t) : playing ? 'идёт' : r?.s === 'lost' ? 'ещё раз' : '';
     return `<button class="tile ${cls}" data-k="${k}"><b>${k + 1}</b><small>${sub}</small></button>`;
   }).join('');
+}
+
+const DAY = 864e5;
+const daysTo = (n: number) => Math.max(1, Math.round((packStart(n).getTime() - new Date(new Date().toDateString()).getTime()) / DAY));
+const dn = (n: number) => n % 10 === 1 && n % 100 !== 11 ? 'день' : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? 'дня' : 'дней';
+function daysLeft() { const d = daysTo(currentPack() + 1); return `${d} ${dn(d)}`; }
+
+// Итоги одного выпуска (набора) по уровням: из прогресса, где по каждой головоломке хранится лучший результат
+function packStats(n: number) {
+  return LEVELS.map(l => {
+    let won = 0, lost = 0, best = 0, sum = 0;
+    for (let k = 0; k < PACK_SIZE; k++) {
+      const r = progress[keyOf(n, l.id, k)];
+      if (r?.s === 'won') { won++; sum += r.t; if (!best || r.t < best) best = r.t; } else if (r) lost++;
+    }
+    return { l, won, lost, best, avg: won ? Math.round(sum / won) : 0, sum };
+  });
+}
+
+function issuesHtml() {
+  const cur = currentPack();
+  const card = (n: number) => {
+    const ps = packStats(n), won = ps.reduce((a, p) => a + p.won, 0), time = ps.reduce((a, p) => a + p.sum, 0);
+    const total = PACK_SIZE * LEVELS.length, isCur = n === cur;
+    const hm = time >= 3600 ? `${Math.floor(time / 3600)} ч ${Math.floor(time / 60) % 60} м` : `${Math.floor(time / 60)} мин`;
+    return `<div class="issue${isCur ? ' cur' : ''}${won === total ? ' full' : ''}" data-n="${n}">
+      <div class="ihead"><b>Набор №${n}</b><span>${day(packStart(n))} – ${day(packEnd(n))}</span></div>
+      ${isCur ? `<p class="inext">Сейчас идёт. Новый выпуск ${day(packStart(cur + 1))}, через ${daysLeft()}.</p>` : ''}
+      ${ps.map(p => `<div class="ilvl" data-l="${p.l.id}"><span>${p.l.name}</span><i><em style="width:${p.won / PACK_SIZE * 100}%"></em></i><b>${p.won}/${PACK_SIZE}</b>
+        <small>${p.best ? `лучшее ${fmt(p.best)} · среднее ${fmt(p.avg)}` : 'ещё ничего не решено'}${p.lost ? ` · не вышло ${p.lost}` : ''}</small></div>`).join('')}
+      <div class="ifoot"><span>Решено ${won} из ${total}${won ? ` · в игре ${hm}` : ''}</span><button class="link" data-n="${n}">${isCur ? 'Играть' : 'Открыть'}</button></div>
+    </div>`;
+  };
+  const past = [...Array(cur - 1)].map((_, i) => card(cur - 1 - i)).join('');
+  return card(cur) + (past ? `<h2 class="shead">Прошедшие выпуски</h2>${past}` : '<p class="inote">Прошедшие выпуски появятся здесь после ' + day(packStart(cur + 1)) + '.</p>');
 }
 
 function renderArchive() {
@@ -281,8 +319,15 @@ function afterMove() {
 
   on('#board', e => { const c = near(e, '.c'); if (c) { sel = +c.dataset.i!; render(); } });
   on('#pad', e => { const b = near(e, 'button'); if (b) input(+b.dataset.n!); });
-  on('#tabs', e => { const b = near(e, 'button'); if (b) { level = b.dataset.d as Difficulty; store.set('sudoku2.level', level); document.body.dataset.lvl = level; renderHome(); } });
-  on('#tiles', e => { const b = near(e, '.tile'); if (b) openPuzzle(viewPack, level, +b.dataset.k!); });
+  on('#tabs', e => {
+    const b = near(e, 'button'); if (!b) return;
+    if (b.dataset.d === 'issues') { issuesTab = true; renderHome(); return; }
+    issuesTab = false; level = b.dataset.d as Difficulty; store.set('sudoku2.level', level); document.body.dataset.lvl = level; renderHome();
+  });
+  on('#tiles', e => {
+    const o = near(e, '.issue .link'); if (o) { viewPack = +o.dataset.n!; issuesTab = false; renderHome(); window.scrollTo(0, 0); return; }
+    const b = near(e, '.tile'); if (b) openPuzzle(viewPack, level, +b.dataset.k!);
+  });
   on('#packs', e => { const b = near(e, '.lvl'); if (b) { viewPack = +b.dataset.n!; show('home'); } });
   on('#toarchive', () => { archFrom = 'home'; show('archive'); });
   on('#mplay', () => { viewPack = currentPack(); show('home'); });
